@@ -1,0 +1,70 @@
+# Changelog - SoC-style PDA by Expand
+
+- 1.0.0: first public release, no code changes (same as 0.11.0).
+
+- 0.11.0: MCM "Show achievements in immersive mode" (`imm_achievements`, on): immersive mode keeps the achievements
+  panel and counter; off = hidden and the rankings move to the middle as before. Bottom bar laid out from the shown
+  entries (achievements, levels, articles, deaths / times brought back: 2-4 slots). "Times brought back" gets an
+  arrow: how (Revival System's own totals), why you went down (cause), who helped (savior name), carried to (level),
+  from the `revival_system_on_revived` event (registered when `aaa_revival_system.revivals` exists). Revivals before
+  they were recorded show as "before install" (`base_rev`, set from the totals on the first update).
+
+- 0.10.0: immersive mode: "Times brought back" in the bottom bar where the death counter was (3 entries), when
+  Revival System 1.1.0+ is installed: `aaa_revival_system.revivals()` (its own saved totals) read on each refresh;
+  hint with carried to a base / another safe place / came to where you fell. Runtime-detected, looked up once.
+
+- 0.9.0: detail lists open in the left panel (in place of the achievements), the stalker rankings stay visible
+  (in immersive mode they move from the middle to the right while a list is open). Money list: money found on
+  bodies, in stashes (`treasure_manager.caches`) and other boxes, biggest find: actor money when the search window
+  opens (`ActorMenu_on_mode_changed` mode 4, ui_inventory "loot") vs. when it closes; container from
+  `ui_inventory.GUI.npc_id`. A single money item take can't be measured: item_money's and our
+  `actor_on_item_take` run in an engine-dependent order. Money items picked up from the ground are not counted.
+
+- 0.8.0: immersive mode (MCM page "Immersive mode", off by default). Hides boxes smashed,
+  achievements and the death counter; the other upper cells move up, the rankings panel moves to the middle.
+  Kills count only when confirmed: seen within `confirm_dist` (`actor:see()` or in front of the camera) or the
+  body searched (`npc_on_use`, `monster_on_actor_use_callback`); unconfirmed kills as one summary row. Stalker
+  rank known only after searching the body; mutant kind named only once its encyclopedia article is unlocked.
+  Source hints on every statistic. Confirmed counters are always tracked, so the mode can be switched any time.
+  Save data version 7.
+
+- 0.7.1: fixed: traders (class `script_trader`: Sidorovich, Forester) were counted as "monster"
+  (`_g.character_community` / `alife_character_community` return it for every non-stalker class): PDAs
+  delivered showed "Mutant", their tasks "No giver". Faction now read for stalkers and traders; old "monster"
+  rows show as "Unknown". Fixed: fetch task rewards (paid by a 1 s timer after the task completes, through
+  `dialogs.relocate_money`) were not counted as task rewards: "in" money within 3 s after a completion counts.
+- 0.7.0: detail lists at time in the Zone (game time per level, flushed on save/level change; time slept from
+  `actor_on_sleep` at the top), emissions and psi-storms survived (per level, from the `increment_statistic`
+  hook) and money (trade: actor money before/after `UIInventory:TMode_Sell/TMode_Buy`, totals and biggest deal;
+  task rewards: money gained between `actor_on_task_callback` and the `tasks_completed` increment). Upper table:
+  4 x 4 equal cells (179 x 35) with a full grid; arrows 18 x 22 in every cell; the open list's arrow is drawn
+  orange. Fixed: hints (death counter) went past the right edge of the PDA screen. Save data version 6.
+- 0.6.0: detail lists at helicopters downed (by location; total downed with a launcher at the top), wounded
+  helped and enemies surrendered (faction groups with ranks, like the people kill list; surrendered list shows
+  surrendered enemies killed at the top). Surrender victim found at increment time: closest wounded enemy within
+  xrs_kill_wounded's max distance not surrendered yet. Read encyclopedia articles darker gray (115 instead of 170).
+  Save data version 5.
+- 0.5.0: detail lists at PDAs delivered (by faction of the receiver), boxes smashed and stashes found (by location),
+  artefacts (by kind of artefacts picked up, total at the top), field dressings (by mutant kind). Kill lists get a
+  "By weapon" section (weapon in hand at the kill); people list shows companions lost and surrendered enemies killed,
+  task list failed and cancelled tasks (the game's own counters). Attribution hooks `game_statistics.increment_statistic`
+  (wrapped once). Save data version 4; counters missing in older saves start with a "before install" row.
+- 0.4.0: new detail lists: completed tasks by faction of the task giver (arrow at "Tasks completed") and arrivals per
+  level (arrow at "Level changes"), each with a "before install" row. Save data version 3; saves from older versions
+  put the tasks/level changes counted so far into "before install". MCM "kills before install" now covers all lists.
+- 0.3.1: fixed: crash when opening the people list (0.3.0 called `SetText` on a `CUI3tButton`, which has no such
+  Lua method; text goes through `TextControl()`). Separator lines are drawn as frame lines: the bare texture
+  `ui_inGame2_pda_line_horizontal` doesn't exist (log warning), only its frame-line parts.
+- 0.3.0: people kill list grouped by faction: one row per faction with its total, click it to open/close its ranks
+  (indented, low to high). All factions start closed each time the list is opened. Kills without a rank show as
+  "No rank".
+- 0.2.0: fixed: the engine's hidden ranking window drew its achievement/ranking hints over our tab (also over the
+  kill lists, and doubled our own hints): it is now moved off screen while our tab is used and moved back when the
+  standard tab is used (Expand's OK, 2026-11-20). New: hint on the death counter with the time in the Zone when the
+  mod was installed (saves that got the mod in 0.1.0 don't have it); MCM button "Mark all articles unread".
+  Save data version 2 (adds `base_time`).
+- 0.1.0: first version. Own PDA "Statistics" tab (same statistics, achievements and stalker rankings as the engine
+  tab) with a death counter (kept outside the save, survives save loading) and detailed kill lists: mutants by kind,
+  people by faction and rank, plus kills from before the install. Encyclopedia read marks: unread articles white,
+  read gray, categories with unread articles white. MCM: new tab on/off, deaths, kills before install, read marks,
+  category highlight, old articles count as read on install, debug log.

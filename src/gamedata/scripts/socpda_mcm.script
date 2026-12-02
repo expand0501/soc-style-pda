@@ -1,4 +1,4 @@
--- MCM menu for SoC-style PDA by Expand
+-- MCM menu for SoC style PDA statistic window by Expand
 -- Defaults come from socpda_core.get_defaults() (also used when MCM is not installed).
 
 function on_mcm_load()

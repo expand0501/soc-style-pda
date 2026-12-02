@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC-style PDA 1.0.0 by Expand -->
+<!-- SoC style PDA statistic window 1.0.1 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
-		<text>PDA в стиле ТЧ</text>
+		<text>Окно статистики ПДА в стиле ТЧ</text>
 	</string>
 	<string id="ui_mcm_menu_socpda_general">
 		<text>Общие</text>
@@ -14,10 +14,10 @@
 		<text>Справочник</text>
 	</string>
 	<string id="ui_mcm_socpda_title">
-		<text>PDA в стиле ТЧ</text>
+		<text>Окно статистики ПДА в стиле ТЧ</text>
 	</string>
 	<string id="ui_mcm_socpda_credits">
-		<text>PDA в стиле ТЧ, автор Expand. Возможности ПДА из Теней Чернобыля: счётчик смертей, подробная статистика убийств и пометки прочитанных статей в справочнике. Изменения применяются сразу.</text>
+		<text>Окно статистики ПДА в стиле ТЧ, автор Expand. Возможности ПДА из Теней Чернобыля: счётчик смертей, подробная статистика убийств и пометки прочитанных статей в справочнике. Изменения применяются сразу.</text>
 	</string>
 	<string id="ui_mcm_socpda_socpda_general_debug">
 		<text>Отладочный лог</text>

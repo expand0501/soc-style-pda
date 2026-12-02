@@ -1,4 +1,4 @@
-# SoC-style PDA
+# SoC style PDA statistic window
 
 A mod for **S.T.A.L.K.E.R. Anomaly** and **G.A.M.M.A.** by Expand.
 
@@ -30,7 +30,7 @@ really know.
 
 1. Install the zip from [Releases](https://github.com/expand0501/soc-style-pda/releases) as a new mod, anywhere in
    the load order.
-2. In game: MCM > SoC-style PDA.
+2. In game: MCM > SoC style PDA statistic window.
 
 Safe to add to or remove from a running game. Kills counted before the install show as "Before this mod was
 installed". Needs the modded exes (G.A.M.M.A. ships them). Replaces no game or GAMMA files.
@@ -82,7 +82,7 @@ use it commercially and keep the same license.
 
 1. Установите zip из [Releases](https://github.com/expand0501/soc-style-pda/releases) как новый мод, в любое место
    порядка загрузки.
-2. В игре: MCM > PDA в стиле ТЧ.
+2. В игре: MCM > Окно статистики ПДА в стиле ТЧ.
 
 Можно ставить и удалять посреди прохождения. Убийства до установки показываются как «До установки мода». Нужны
 модифицированные exe (входят в G.A.M.M.A.). Не заменяет файлы игры и GAMMA.

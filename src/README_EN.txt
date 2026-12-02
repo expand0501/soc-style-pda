@@ -1,4 +1,4 @@
-SoC-style PDA 1.0.0 by Expand
+SoC style PDA statistic window 1.0.1 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -41,7 +41,7 @@ Brings PDA features of Shadow of Chernobyl to the PDA:
 The Statistics tab of this mod shows everything the standard one shows
 (statistics, achievements, stalker rankings) plus the new parts.
 
-SETTINGS (MCM -> SoC-style PDA)
+SETTINGS (MCM -> SoC style PDA statistic window)
 - Statistics: use the new tab (off = standard tab), show the death counter, show
   kills made before the mod was installed.
 - Encyclopedia: mark read articles, highlight categories, old articles count as read
@@ -75,6 +75,7 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.0.1  - renamed to "SoC style PDA statistic window".
 1.0.0  - first public release (same as 0.11.0).
 0.11.0 - immersive mode shows achievements again (MCM switch); "Times brought
          back" list: how, why you went down, who helped, where you were carried.

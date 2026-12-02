@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC-style PDA 1.0.0 by Expand -->
+<!-- SoC style PDA statistic window 1.0.1 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
-		<text>SoC-style PDA</text>
+		<text>SoC style PDA statistic window</text>
 	</string>
 	<string id="ui_mcm_menu_socpda_general">
 		<text>General</text>
@@ -14,10 +14,10 @@
 		<text>Encyclopedia</text>
 	</string>
 	<string id="ui_mcm_socpda_title">
-		<text>SoC-style PDA</text>
+		<text>SoC style PDA statistic window</text>
 	</string>
 	<string id="ui_mcm_socpda_credits">
-		<text>SoC-style PDA by Expand. Shadow of Chernobyl PDA features: death counter, detailed kill statistics and read marks in the encyclopedia. Changes apply at once.</text>
+		<text>SoC style PDA statistic window by Expand. Shadow of Chernobyl PDA features: death counter, detailed kill statistics and read marks in the encyclopedia. Changes apply at once.</text>
 	</string>
 	<string id="ui_mcm_socpda_socpda_general_debug">
 		<text>Debug log</text>

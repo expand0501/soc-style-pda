@@ -1,5 +1,5 @@
 --[[
-	SoC-style PDA 1.0.0 by Expand
+	SoC style PDA statistic window 1.0.1 by Expand
 	Own "Statistics" PDA tab (replaces the engine's CUIRankingWnd while MCM "socpda/socpda_stats/stats_tab" is on).
 
 	How it is shown

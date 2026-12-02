@@ -1,4 +1,7 @@
-# Changelog - SoC-style PDA by Expand
+# Changelog - SoC style PDA statistic window by Expand
+
+- 1.0.1: renamed to "SoC style PDA statistic window" (Russian: "Окно статистики ПДА в стиле ТЧ"), zip
+  `SoC_style_PDA_statistic_window_by_Expand_<version>.zip`. No code changes; repository stays `soc-style-pda`.
 
 - 1.0.0: first public release, no code changes (same as 0.11.0).
 

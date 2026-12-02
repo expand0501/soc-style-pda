@@ -1,4 +1,4 @@
-# SoC-style PDA by Expand
+# SoC style PDA statistic window by Expand
 
 Goal: Shadow of Chernobyl PDA features in GAMMA: death counter, detailed kill statistics (mutants by kind, people by
 faction + rank), encyclopedia read marks (unread white, read gray). Requested by Expand 2026-11-19. Shipped readmes:

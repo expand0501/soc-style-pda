@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC-style PDA by Expand: "Statistics" PDA tab. Layout copied from vanilla pda_ranking_16.xml. -->
+<!-- SoC style PDA statistic window by Expand: "Statistics" PDA tab. Layout copied from vanilla pda_ranking_16.xml. -->
 <w>
 	<main_wnd x="0" y="0" width="1024" height="768"/>
 

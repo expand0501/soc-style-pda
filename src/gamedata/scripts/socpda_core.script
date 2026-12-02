@@ -1,5 +1,5 @@
 --[[
-	SoC-style PDA 1.0.0 by Expand
+	SoC style PDA statistic window 1.0.1 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -169,7 +169,7 @@ local function clean_data(d)
 	out.cur_level = type(d.cur_level) == "string" and d.cur_level or nil
 	out.base_ltime = tonumber(d.base_ltime)   -- missing in older data (save data v5 and below): set on the first update
 	out.sleep = tonumber(d.sleep) or 0
-	out.base_rev = tonumber(d.base_rev)   -- missing before 1.0.0: set on the first update
+	out.base_rev = tonumber(d.base_rev)   -- missing before 1.0.1: set on the first update
 	-- bodies that can still confirm a kill (save data v7+)
 	out.pend_n = floor(tonumber(d.pend_n) or 0)
 	if type(d.pend) == "table" then
@@ -226,7 +226,7 @@ local function write_deaths_file(t)
 	local keys = {}
 	for k in pairs(t) do keys[#keys+1] = k end
 	sort(keys)
-	local lines = { "; SoC-style PDA by Expand: player deaths per playthrough (id = count)" }
+	local lines = { "; SoC style PDA statistic window by Expand: player deaths per playthrough (id = count)" }
 	for i = 1, #keys do
 		lines[#lines+1] = keys[i] .. " = " .. tostring(t[keys[i]])
 	end
@@ -1298,7 +1298,7 @@ local function actor_on_first_update()
 	deaths = deaths_tbl[data.pid] or 0
 	dbg("playthrough %s, deaths %s, installed now %s", data.pid, deaths, tostring(installed_now))
 
-	-- revivals made before they were recorded (Revival System added later, or this mod older than 1.0.0)
+	-- revivals made before they were recorded (Revival System added later, or this mod older than 1.0.1)
 	if data.base_rev == nil or installed_now then
 		local rt = revival_totals()
 		if rt then data.base_rev = floor(tonumber(rt.total) or 0) end

@@ -1,7 +1,7 @@
 {
-  "name": "SoC-style PDA",
-  "version": "1.0.0",
-  "zip": "SoC_style_PDA_by_Expand_{version}",
+  "name": "SoC style PDA statistic window",
+  "version": "1.0.1",
+  "zip": "SoC_style_PDA_statistic_window_by_Expand_{version}",
   "versionFiles": [
     "src/README_EN.txt",
     "src/README_RU.txt",
@@ -10,5 +10,8 @@
     "src/gamedata/scripts/socpda_guide.script",
     "src/gamedata/configs/text/eng/ui_st_socpda.xml",
     "src/gamedata/configs/text/rus/ui_st_socpda.xml"
+  ],
+  "zipLegacy": [
+    "SoC_style_PDA_by_Expand_{version}"
   ]
 }

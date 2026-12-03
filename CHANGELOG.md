@@ -1,5 +1,10 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.4: fix + change: money found in boxes went to "In stashes", so "In other boxes" always showed 0. The mod told
+  stashes from boxes by `treasure_manager.caches`, but GAMMA (G.A.M.M.A. Rare Stashes Balance) puts nearly every
+  inventory box in that table. Stashes and boxes are now one row, "In stashes and boxes" (Russian "В тайниках и
+  ящиках"); saves from 1.0.3 and older add their "In stashes" sum to it. Reported by Expand.
+
 - 1.0.3: fix: Lua error `socpda_core.script:269: attempt to call global 'inc_by' (a nil value)` on every finished
   revival with Revival System 1.1.0 (`revival_system_on_revived` event). `on_revived` used the local `inc_by` declared ~100
   lines below it, so it resolved as a nil global: no revival statistics (cause, savior, level) were counted, and the error

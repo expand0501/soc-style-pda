@@ -174,7 +174,11 @@ faction + rank), encyclopedia read marks (unread white, read gray). Requested by
   showing their hints. Immersive mode: rankings centered (RANK_DX) only while no list is open.
 - Money found = positive change of actor money over one search window (ui_inventory "loot" -> actor_menu_mode 4
   on open, 0 on close; `ActorMenu_on_mode_changed`). Container = `ui_inventory.GUI.npc_id`: dead stalker -> body,
-  key of `treasure_manager.caches` -> stash, else box; alive (companion) -> not counted. **Verified** in vanilla
+  anything else -> `found_box` ("In stashes and boxes"); alive (companion) -> not counted. Until 1.0.3 a key of
+  `treasure_manager.caches` counted as stash, but caches holds **every** non-blacklisted inventory box (verified in
+  G.A.M.M.A. Rare Stashes Balance `treasure_manager.script`, which fills it from all `IsInvbox` server objects), so
+  "In other boxes" stayed 0 (Expand's report 2026-12-04). Merged into one row on Expand's request; old saves'
+  `found_stash` is added to it. **Verified** in vanilla
   ui_inventory/actor_menu/item_money/treasure_manager. Why not per take: item_money converts the money item in its
   own `actor_on_item_take`; the order vs. ours is registration order in the installed engine, `pairs` order in
   older ones, and only the newest xray-monolith (Nov 2026) has PRE/POST tiers.
@@ -208,10 +212,14 @@ faction + rank), encyclopedia read marks (unread white, read gray). Requested by
 ## Version
 In `mod.json`, both readme titles + history, the three script headers, both text files (comment line).
 
-- 1.0.3 (2026-12-03, built, not yet run in game): `on_revived` called the local `inc_by` declared ~100 lines below it, so
+- 1.0.3 (2026-12-03, built; run automatically, see the end of this item): `on_revived` called the local `inc_by` declared ~100 lines below it, so
   it resolved as a nil global: Lua error on every finished revival with Revival System 1.1.0 (**verified** in Revival System's
   autotest run 20261203-093846), no revival details counted, and the error stopped the `revival_system_on_revived` event for
   handlers registered after ours (axr_main calls them in one loop). `inc` / `inc_by` moved above it; the other scripts were
   scanned for locals used before their declaration: none. Test: Revival suite scenario `revived_event` with this source
   live (in `Claude Test` the installed `SoC_style_PDA_statistic_window_by_Expand_1.0.1` must be off; the old link
   `SoC-style PDA (Claude live)` already points at `src\gamedata`).
+  Run 20261203-095031 (Revival suite, `Claude Test`, this source live): `revived_event` PASS, no `socpda_core` error; the
+  runner's handler (registered after ours) got the event. Not yet checked by Expand in game (Statistics tab, hint).
+- 1.0.4 (2026-12-04, built): stashes and boxes merged into one money-found row (see "Detail list placement and money
+  found"). Not yet checked in game.

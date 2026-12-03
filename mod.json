@@ -1,6 +1,6 @@
 {
   "name": "SoC style PDA statistic window",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "zip": "SoC_style_PDA_statistic_window_by_Expand_{version}",
   "versionFiles": [
     "src/README_EN.txt",

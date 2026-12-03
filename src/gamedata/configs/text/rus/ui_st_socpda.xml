@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.0.3 by Expand -->
+<!-- SoC style PDA statistic window 1.0.4 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>Окно статистики ПДА в стиле ТЧ</text>
@@ -253,11 +253,8 @@
 	<string id="st_socpda_money_found_body">
 		<text>На телах</text>
 	</string>
-	<string id="st_socpda_money_found_stash">
-		<text>В тайниках</text>
-	</string>
 	<string id="st_socpda_money_found_box">
-		<text>В других ящиках</text>
+		<text>В тайниках и ящиках</text>
 	</string>
 	<string id="st_socpda_money_max_found">
 		<text>Самая крупная находка</text>

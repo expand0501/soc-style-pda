@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.3 by Expand
+	SoC style PDA statistic window 1.0.4 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -97,7 +97,8 @@ local deaths_tbl   = nil    -- contents of the deaths file
 --   wnd / surr: wounded helped / enemies surrendered per "faction|rank", ltime: game seconds spent per level,
 --   emis / psi: emissions / psi-storms survived per level,
 --   money: sold, bought (trade totals), task (task rewards), max_sell, max_buy (biggest single trade),
---   found_body / found_stash / found_box (money found by searching), max_found (biggest find)
+--   found_body / found_box (money found by searching bodies / stashes and boxes; found_stash: only in saves from
+--   1.0.3 and older, shown together with found_box), max_found (biggest find)
 --   Immersive mode (counted always, shown when the mode is on): imon / iwmon: confirmed mutant kills per kind /
 --   weapon, inpc: confirmed people kills per "faction|rank|r" (r = 1 once the body was searched, the rank is known
 --   then), iwnpc: per weapon, unconf: mon / npc = kills not confirmed (yet)
@@ -490,8 +491,8 @@ local function loot_kind(id)
 		if obj:alive() then return nil end   -- a companion's inventory: not found money
 		return "found_body"
 	end
-	local caches = treasure_manager and treasure_manager.caches
-	if caches and caches[id] ~= nil then return "found_stash" end
+	-- stashes and other boxes count as one kind: treasure_manager.caches holds every inventory box that can become a
+	-- stash (nearly all of them), so it can't tell a stash from a plain box
 	return "found_box"
 end
 
@@ -1165,8 +1166,7 @@ local ROWS = {
 		add_section(rows, "st_socpda_sec_found")
 		add_value(rows, "st_socpda_money_found", fb + fs + fx, fmt_money)
 		add_value(rows, "st_socpda_money_found_body", fb, fmt_money)
-		add_value(rows, "st_socpda_money_found_stash", fs, fmt_money)
-		add_value(rows, "st_socpda_money_found_box", fx, fmt_money)
+		add_value(rows, "st_socpda_money_found_box", fs + fx, fmt_money)
 		add_value(rows, "st_socpda_money_max_found", m.max_found or 0, fmt_money)
 	end,
 	surr = function(rows)

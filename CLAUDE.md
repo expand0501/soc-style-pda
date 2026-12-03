@@ -221,5 +221,5 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   `SoC-style PDA (Claude live)` already points at `src\gamedata`).
   Run 20261203-095031 (Revival suite, `Claude Test`, this source live): `revived_event` PASS, no `socpda_core` error; the
   runner's handler (registered after ours) got the event. Not yet checked by Expand in game (Statistics tab, hint).
-- 1.0.4 (2026-12-04, built): stashes and boxes merged into one money-found row (see "Detail list placement and money
-  found"). Not yet checked in game.
+- 1.0.4 (2026-12-04, released, confirmed in game by Expand): stashes and boxes merged into one money-found row (see "Detail list placement and money
+  found").

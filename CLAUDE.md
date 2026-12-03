@@ -207,3 +207,11 @@ faction + rank), encyclopedia read marks (unread white, read gray). Requested by
 
 ## Version
 In `mod.json`, both readme titles + history, the three script headers, both text files (comment line).
+
+- 1.0.3 (2026-12-03, built, not yet run in game): `on_revived` called the local `inc_by` declared ~100 lines below it, so
+  it resolved as a nil global: Lua error on every finished revival with Revival System 1.1.0 (**verified** in Revival System's
+  autotest run 20261203-093846), no revival details counted, and the error stopped the `revival_system_on_revived` event for
+  handlers registered after ours (axr_main calls them in one loop). `inc` / `inc_by` moved above it; the other scripts were
+  scanned for locals used before their declaration: none. Test: Revival suite scenario `revived_event` with this source
+  live (in `Claude Test` the installed `SoC_style_PDA_statistic_window_by_Expand_1.0.1` must be off; the old link
+  `SoC-style PDA (Claude live)` already points at `src\gamedata`).

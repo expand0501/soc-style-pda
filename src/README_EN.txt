@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.0.2 by Expand
+SoC style PDA statistic window 1.0.3 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -75,6 +75,8 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.0.3  - fix: Lua error on every revival with Revival System 1.1.0 (the revival
+         statistics were not counted, other mods missed the event).
 1.0.2  - immersive mode: "Times brought back" moved into the free cell of the
          statistics table.
 1.0.1  - renamed to "SoC style PDA statistic window".

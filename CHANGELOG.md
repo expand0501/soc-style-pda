@@ -1,5 +1,11 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.3: fix: Lua error `socpda_core.script:269: attempt to call global 'inc_by' (a nil value)` on every finished
+  revival with Revival System 1.1.0 (`revival_system_on_revived` event). `on_revived` used the local `inc_by` declared ~100
+  lines below it, so it resolved as a nil global: no revival statistics (cause, savior, level) were counted, and the error
+  stopped the event for the mods registered after this one. `inc` / `inc_by` now sit above it. Found by the Revival System
+  autotest (run 20261203-093846, profile `Claude Test`).
+
 - 1.0.2: deaths / times brought back take a free cell of the upper table when there is one (immersive mode:
   boxes smashed hidden -> "Times brought back" in the last cell, with its arrow) instead of the bottom bar. Normal mode
   uses all 16 cells, so the death counter stays in the bottom bar.

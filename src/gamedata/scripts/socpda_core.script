@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.2 by Expand
+	SoC style PDA statistic window 1.0.3 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -260,6 +260,15 @@ function revival_totals()
 	return type(t) == "table" and t or nil
 end
 
+-- counters (1.0.3: declared before on_revived, which called inc_by as a nil global: Lua error on every revival)
+local function inc(t, key)
+	t[key] = (t[key] or 0) + 1
+end
+
+local function inc_by(t, key, n)
+	t[key] = (t[key] or 0) + n
+end
+
 local function str_or(v, def)
 	return type(v) == "string" and v ~= "" and v or def
 end
@@ -364,14 +373,6 @@ end
 local function weapon_key(actor)
 	local itm = actor:active_item()
 	return itm and itm:section() or "none"
-end
-
-local function inc(t, key)
-	t[key] = (t[key] or 0) + 1
-end
-
-local function inc_by(t, key, n)
-	t[key] = (t[key] or 0) + n
 end
 
 ------------------------------------------------------------------------------------------------------------------

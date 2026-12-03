@@ -1,5 +1,9 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.2: deaths / times brought back take a free cell of the upper table when there is one (immersive mode:
+  boxes smashed hidden -> "Times brought back" in the last cell, with its arrow) instead of the bottom bar. Normal mode
+  uses all 16 cells, so the death counter stays in the bottom bar.
+
 - 1.0.1: renamed to "SoC style PDA statistic window" (Russian: "Окно статистики ПДА в стиле ТЧ"), zip
   `SoC_style_PDA_statistic_window_by_Expand_<version>.zip`. No code changes; repository stays `soc-style-pda`.
 

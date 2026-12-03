@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.1 by Expand
+	SoC style PDA statistic window 1.0.2 by Expand
 	Own "Statistics" PDA tab (replaces the engine's CUIRankingWnd while MCM "socpda/socpda_stats/stats_tab" is on).
 
 	How it is shown
@@ -279,6 +279,17 @@ function socpda_stats_tab:LayoutStats(show_deaths, imm, rev, no_ach)
 	show_deaths = show_deaths and not imm
 	rev = imm and rev or false
 	local shown = { [16] = not no_ach, [17] = true, [15] = true, deaths = show_deaths, rev = rev }
+	-- deaths / times brought back take a free cell of the upper table (immersive mode: boxes smashed is hidden)
+	-- and leave the bottom bar; with all 16 cells used (normal mode) they stay in the bottom bar
+	local extra = { "deaths", "rev" }
+	for j = 1, #extra do
+		local k = extra[j]
+		if shown[k] and n < #UPPER then
+			pos[k] = cell(n % 4, floor(n / 4))
+			n = n + 1
+			shown[k] = false
+		end
+	end
 	local list = {}
 	for j = 1, #BOTTOM_ORDER do
 		local k = BOTTOM_ORDER[j]

@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.0.5 by Expand
+SoC style PDA statistic window 1.0.6 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -75,6 +75,9 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.0.6  - money found: two rows, "On bodies" and "In boxes, stashes and on the
+         ground" (everything not found on bodies). With the PDA Hacking mod: new
+         row "Extracted from hacked PDAs".
 1.0.5  - money picked up from the ground (smashed boxes, "Miser's skull"
          artefact and so on) is counted: new row "Picked up from the ground".
 1.0.4  - money found in stashes and boxes: one row "In stashes and boxes" (box

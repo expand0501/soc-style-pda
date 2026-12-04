@@ -1,5 +1,10 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.6 (Expand, 2026-12-04): money found has two rows: "On bodies" (Russian "На трупах") and "In boxes, stashes
+  and on the ground" ("В ящиках, тайниках и на земле"; ground pickups from 1.0.5 go here, the separate ground row is
+  gone). With the PDA Hacking mod installed: row "Extracted from hacked PDAs" ("Взломано с ПДА") = money paid by its
+  "Extract" command (not part of "Money found").
+
 - 1.0.5: money picked up from the ground was not counted (only money taken in a search window was): smashed boxes
   drop money items on the ground, and the "Miser's skull" artefact (G.A.M.M.A. Artefacts Reinvention) throws money
   out around a victim. New row "Picked up from the ground" (Russian "Подобрано с земли"), also counted in "Money

@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.5 by Expand
+	SoC style PDA statistic window 1.0.6 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -97,9 +97,9 @@ local deaths_tbl   = nil    -- contents of the deaths file
 --   wnd / surr: wounded helped / enemies surrendered per "faction|rank", ltime: game seconds spent per level,
 --   emis / psi: emissions / psi-storms survived per level,
 --   money: sold, bought (trade totals), task (task rewards), max_sell, max_buy (biggest single trade),
---   found_body / found_box (money found by searching bodies / stashes and boxes), found_ground (money items picked
---   up from the ground; found_stash: only in saves from
---   1.0.3 and older, shown together with found_box), max_found (biggest find)
+--   found_body / found_box (money found on bodies / everywhere else: boxes, stashes, the ground; found_stash: only
+--   in saves from 1.0.3 and older, shown together with found_box), max_found (biggest find),
+--   hacked (money extracted by hacking PDAs, PDA Hacking mod)
 --   Immersive mode (counted always, shown when the mode is on): imon / iwmon: confirmed mutant kills per kind /
 --   weapon, inpc: confirmed people kills per "faction|rank|r" (r = 1 once the body was searched, the rank is known
 --   then), iwnpc: per weapon, unconf: mon / npc = kills not confirmed (yet)
@@ -477,6 +477,36 @@ local function patch_trade()
 	trade_patched = true
 end
 
+-- PDA Hacking (optional mod, z_pda_hacking): its "Extract" command pays inside ui_pda_npc_tab.pda_npc_tab:Update
+-- (give_money + extracts_remaining - 1) and sends no event. Update is wrapped: when extracts_remaining went down in
+-- the call, the wallet difference is the payout. Per frame only while the NPC PDA tab is open: one field read and
+-- one money() call (Expand's OK, 2026-12-04).
+local hack_patched = false
+
+local function patch_pda_hack()
+	if hack_patched or not z_pda_hacking then return end
+	local cls = ui_pda_npc_tab and ui_pda_npc_tab.pda_npc_tab
+	local orig = cls and cls.Update
+	if type(orig) ~= "function" then
+		printf("%s PDA Hacking found but pda_npc_tab:Update is missing: PDA hacking money is not counted", TAG)
+		return
+	end
+	cls.Update = function(self, ...)
+		local n, actor = self.extracts_remaining, db.actor
+		if not (n and actor and data) then return orig(self, ...) end
+		local m0 = actor:money()
+		orig(self, ...)
+		if self.extracts_remaining ~= n then
+			local d = actor:money() - m0
+			if d > 0 then
+				inc_by(data.money, "hacked", d)
+				dbg("PDA hacking money %s", d)
+			end
+		end
+	end
+	hack_patched = true
+end
+
 -- Money found: money a body or box search added to the wallet. Money in bodies, stashes and boxes are money
 -- items (item_money.actor_on_loot_money puts one into a body when it's searched); taking one turns it into wallet
 -- money (item_money's actor_on_item_take). Which of the two actor_on_item_take callbacks runs first depends on the
@@ -529,7 +559,7 @@ local function ground_money_done()
 	if not (m0 and data and actor) then return true end
 	local d = actor:money() - m0
 	if d > 0 then
-		inc_by(data.money, "found_ground", d)
+		inc_by(data.money, "found_box", d)
 		if d > (data.money.max_found or 0) then data.money.max_found = d end
 		dbg("money picked up %s", d)
 	end
@@ -1195,12 +1225,14 @@ local ROWS = {
 		add_value(rows, "st_socpda_money_max_buy", m.max_buy or 0, fmt_money)
 		add_section(rows, "st_socpda_sec_tasks")
 		add_value(rows, "st_socpda_money_task", m.task or 0, fmt_money)
-		local fb, fs, fx, fg = m.found_body or 0, m.found_stash or 0, m.found_box or 0, m.found_ground or 0
+		local fb, fx = m.found_body or 0, (m.found_stash or 0) + (m.found_box or 0)
 		add_section(rows, "st_socpda_sec_found")
-		add_value(rows, "st_socpda_money_found", fb + fs + fx + fg, fmt_money)
+		add_value(rows, "st_socpda_money_found", fb + fx, fmt_money)
 		add_value(rows, "st_socpda_money_found_body", fb, fmt_money)
-		add_value(rows, "st_socpda_money_found_box", fs + fx, fmt_money)
-		add_value(rows, "st_socpda_money_found_ground", fg, fmt_money)
+		add_value(rows, "st_socpda_money_found_box", fx, fmt_money)
+		if hack_patched or m.hacked then
+			add_value(rows, "st_socpda_money_hacked", m.hacked or 0, fmt_money)
+		end
 		add_value(rows, "st_socpda_money_max_found", m.max_found or 0, fmt_money)
 	end,
 	surr = function(rows)
@@ -1387,6 +1419,7 @@ function on_game_start()
 	patch_statistics()
 	patch_trade()
 	patch_relocate_money()
+	patch_pda_hack()
 	-- actor_on_death is added by the modded exes' callbacks_gameobject.script; make sure it's loaded first
 	if callbacks_gameobject then
 		RegisterScriptCallback("actor_on_death", actor_on_death)

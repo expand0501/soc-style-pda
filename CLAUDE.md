@@ -174,7 +174,7 @@ faction + rank), encyclopedia read marks (unread white, read gray). Requested by
   showing their hints. Immersive mode: rankings centered (RANK_DX) only while no list is open.
 - Money found = positive change of actor money over one search window (ui_inventory "loot" -> actor_menu_mode 4
   on open, 0 on close; `ActorMenu_on_mode_changed`). Container = `ui_inventory.GUI.npc_id`: dead stalker -> body,
-  anything else -> `found_box` ("In stashes and boxes"); alive (companion) -> not counted. Until 1.0.3 a key of
+  anything else -> `found_box`; alive (companion) -> not counted. Until 1.0.3 a key of
   `treasure_manager.caches` counted as stash, but caches holds **every** non-blacklisted inventory box (verified in
   G.A.M.M.A. Rare Stashes Balance `treasure_manager.script`, which fills it from all `IsInvbox` server objects), so
   "In other boxes" stayed 0 (Expand's report 2026-12-04). Merged into one row on Expand's request; old saves'
@@ -182,16 +182,25 @@ faction + rank), encyclopedia read marks (unread white, read gray). Requested by
   ui_inventory/actor_menu/item_money/treasure_manager. Why not per take: item_money converts the money item in its
   own `actor_on_item_take`; the order vs. ours is registration order in the installed engine, `pairs` order in
   older ones, and only the newest xray-monolith (Nov 2026) has PRE/POST tiers.
-- Not counted: money items picked up from the ground; a wallet withdrawal made inside the search window lowers
+- Rows (1.0.6, Expand 2026-12-04): "On bodies" (`found_body`) and "In boxes, stashes and on the ground"
+  (`found_box` + old `found_stash`): everything not found on a body. A wallet withdrawal made inside the search window lowers
   that window's sum. Save keys money.found_body/found_stash/found_box/max_found are optional (no DATA_VER bump).
 - Untested in game: row widths (365 px; long names may run into the count column), found money per container.
 
-- **Ground money (1.0.5, Expand 2026-12-04: one row for all of it, less code):** `actor_on_item_before_pickup`
+- **Ground money (1.0.5; since 1.0.6 counted in `found_box`, Expand 2026-12-04):** `actor_on_item_before_pickup`
   (engine `Actor_Feel.cpp`, ground pickups only; vanilla `bind_stalker_ext` + modded exes `aaaa_script_fixes_mp`)
   notes item id + wallet for money items (`IsItem("money")`); our `actor_on_item_take` for that id starts a 0 s
-  `CreateTimeEvent` that adds the wallet difference to `money.found_ground` (and `max_found`), so item_money's
+  `CreateTimeEvent` that adds the wallet difference to `money.found_box` (and `max_found`), so item_money's
   conversion has run whatever the callback order. Sources seen by Expand: smashed boxes (+3 RU) and the "Miser's
   skull" money fountain (`perk_based_artefacts`, G.A.M.M.A. Artefacts Reinvention, +7 RU). Not in game yet.
+- **PDA Hacking money (1.0.6, Expand's idea and OK for the per-frame wrapper, 2026-12-04):** optional mod
+  `PDA_Hacking_v1.23` (`z_pda_hacking`; on in `Claude Test`, off in `G.A.M.M.A`, not in base GAMMA). Its "Extract"
+  command pays in `ui_pda_npc_tab.pda_npc_tab:Update` (`give_money`, `extracts_remaining - 1`, script line ~421) and
+  sends no event; `get_extract_money` is also used for the preview text, so it can't mark a payout. We wrap `Update`
+  (after touching `z_pda_hacking`, which loads it and its own override first): extracts_remaining changed in the call
+  -> wallet difference -> `money.hacked`. Row "Extracted from hacked PDAs" shown when the mod is present or the key
+  exists; not part of "Money found". Missing module = silent nil (engine `auto_load`, no log in release builds).
+  Not in game yet.
 
 ## Achievements in immersive mode, revival list (0.11.0, Expand 2026-12-03)
 - Expand: achievements should show in immersive mode -> MCM `imm_achievements` (default on). `no_ach` (immersive and

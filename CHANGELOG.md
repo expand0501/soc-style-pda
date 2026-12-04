@@ -1,5 +1,10 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.5: money picked up from the ground was not counted (only money taken in a search window was): smashed boxes
+  drop money items on the ground, and the "Miser's skull" artefact (G.A.M.M.A. Artefacts Reinvention) throws money
+  out around a victim. New row "Picked up from the ground" (Russian "Подобрано с земли"), also counted in "Money
+  found" and "Biggest find". Reported by Expand with screenshots.
+
 - 1.0.4: fix + change: money found in boxes went to "In stashes", so "In other boxes" always showed 0. The mod told
   stashes from boxes by `treasure_manager.caches`, but GAMMA (G.A.M.M.A. Rare Stashes Balance) puts nearly every
   inventory box in that table. Stashes and boxes are now one row, "In stashes and boxes" (Russian "В тайниках и

@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.0.4 by Expand
+SoC style PDA statistic window 1.0.5 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -75,6 +75,8 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.0.5  - money picked up from the ground (smashed boxes, "Miser's skull"
+         artefact and so on) is counted: new row "Picked up from the ground".
 1.0.4  - money found in stashes and boxes: one row "In stashes and boxes" (box
          money was counted as stash money, so "In other boxes" stayed 0).
 1.0.3  - fix: Lua error on every revival with Revival System 1.1.0 (the revival

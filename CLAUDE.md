@@ -186,6 +186,13 @@ faction + rank), encyclopedia read marks (unread white, read gray). Requested by
   that window's sum. Save keys money.found_body/found_stash/found_box/max_found are optional (no DATA_VER bump).
 - Untested in game: row widths (365 px; long names may run into the count column), found money per container.
 
+- **Ground money (1.0.5, Expand 2026-12-04: one row for all of it, less code):** `actor_on_item_before_pickup`
+  (engine `Actor_Feel.cpp`, ground pickups only; vanilla `bind_stalker_ext` + modded exes `aaaa_script_fixes_mp`)
+  notes item id + wallet for money items (`IsItem("money")`); our `actor_on_item_take` for that id starts a 0 s
+  `CreateTimeEvent` that adds the wallet difference to `money.found_ground` (and `max_found`), so item_money's
+  conversion has run whatever the callback order. Sources seen by Expand: smashed boxes (+3 RU) and the "Miser's
+  skull" money fountain (`perk_based_artefacts`, G.A.M.M.A. Artefacts Reinvention, +7 RU). Not in game yet.
+
 ## Achievements in immersive mode, revival list (0.11.0, Expand 2026-12-03)
 - Expand: achievements should show in immersive mode -> MCM `imm_achievements` (default on). `no_ach` (immersive and
   option off) drives the achievements panel, the bottom counter and the rankings centering.

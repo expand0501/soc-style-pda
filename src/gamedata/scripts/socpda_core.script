@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.4 by Expand
+	SoC style PDA statistic window 1.0.5 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -97,7 +97,8 @@ local deaths_tbl   = nil    -- contents of the deaths file
 --   wnd / surr: wounded helped / enemies surrendered per "faction|rank", ltime: game seconds spent per level,
 --   emis / psi: emissions / psi-storms survived per level,
 --   money: sold, bought (trade totals), task (task rewards), max_sell, max_buy (biggest single trade),
---   found_body / found_box (money found by searching bodies / stashes and boxes; found_stash: only in saves from
+--   found_body / found_box (money found by searching bodies / stashes and boxes), found_ground (money items picked
+--   up from the ground; found_stash: only in saves from
 --   1.0.3 and older, shown together with found_box), max_found (biggest find)
 --   Immersive mode (counted always, shown when the mode is on): imon / iwmon: confirmed mutant kills per kind /
 --   weapon, inpc: confirmed people kills per "faction|rank|r" (r = 1 once the body was searched, the rank is known
@@ -515,6 +516,33 @@ local function actor_menu_mode_changed(mode, last_mode)
 	dbg("money found %s (%s)", d, kind)
 end
 
+-- Money picked up from the ground (smashed boxes, money thrown out by artefacts, ...): the engine sends
+-- actor_on_item_before_pickup only for pickups from the ground (Actor_Feel), so the wallet is noted there and
+-- compared one frame after the take, when item_money's actor_on_item_take has run whatever the callback order.
+-- A pickup cancelled by another mod sends no take; the note is overwritten by the next pickup.
+local ground_id, ground_money0 = nil, nil
+
+local function ground_money_done()
+	local m0 = ground_money0
+	ground_id, ground_money0 = nil, nil
+	local actor = db.actor
+	if not (m0 and data and actor) then return true end
+	local d = actor:money() - m0
+	if d > 0 then
+		inc_by(data.money, "found_ground", d)
+		if d > (data.money.max_found or 0) then data.money.max_found = d end
+		dbg("money picked up %s", d)
+	end
+	return true
+end
+
+local function actor_on_item_before_pickup(item)
+	if not (data and item and IsItem("money", item:section())) then return end
+	local actor = db.actor
+	if not (actor and actor:alive()) then return end
+	ground_id, ground_money0 = item:id(), actor:money()
+end
+
 -- Faction of a stalker or trader. _g.character_community / alife_character_community return "monster" for
 -- everything that is not of a stalker class, and traders (Sidorovich, Forester...) have their own class.
 local function obj_community(obj)
@@ -559,7 +587,12 @@ end
 -- that callback and ours is unknown, so each side notes the time and whichever runs second pairs them (both run
 -- in the same callback dispatch, same time_global()).
 local function actor_on_item_take(item)
-	if not (data and item and IsArtefact(item)) then return end
+	if not (data and item) then return end
+	if ground_id and item:id() == ground_id then
+		CreateTimeEvent("socpda", "ground_money", 0, ground_money_done)
+		return
+	end
+	if not IsArtefact(item) then return end
 	local t = time_global()
 	if art_found_t == t then
 		count_art(item:section())
@@ -1162,11 +1195,12 @@ local ROWS = {
 		add_value(rows, "st_socpda_money_max_buy", m.max_buy or 0, fmt_money)
 		add_section(rows, "st_socpda_sec_tasks")
 		add_value(rows, "st_socpda_money_task", m.task or 0, fmt_money)
-		local fb, fs, fx = m.found_body or 0, m.found_stash or 0, m.found_box or 0
+		local fb, fs, fx, fg = m.found_body or 0, m.found_stash or 0, m.found_box or 0, m.found_ground or 0
 		add_section(rows, "st_socpda_sec_found")
-		add_value(rows, "st_socpda_money_found", fb + fs + fx, fmt_money)
+		add_value(rows, "st_socpda_money_found", fb + fs + fx + fg, fmt_money)
 		add_value(rows, "st_socpda_money_found_body", fb, fmt_money)
 		add_value(rows, "st_socpda_money_found_box", fs + fx, fmt_money)
+		add_value(rows, "st_socpda_money_found_ground", fg, fmt_money)
 		add_value(rows, "st_socpda_money_max_found", m.max_found or 0, fmt_money)
 	end,
 	surr = function(rows)
@@ -1255,6 +1289,7 @@ end
 
 local function actor_on_first_update()
 	installed_now = false
+	ground_id, ground_money0 = nil, nil
 	if not loaded_flag then
 		-- new game (no save was loaded): drop what a previously loaded game left in memory
 		data = nil
@@ -1338,6 +1373,7 @@ function on_game_start()
 	RegisterScriptCallback("monster_on_death_callback", monster_on_death_callback)
 	RegisterScriptCallback("on_option_change", on_option_change)
 	RegisterScriptCallback("actor_on_item_take", actor_on_item_take)
+	RegisterScriptCallback("actor_on_item_before_pickup", actor_on_item_before_pickup)
 	RegisterScriptCallback("monster_on_loot_init", monster_on_loot_init)
 	RegisterScriptCallback("actor_on_sleep", actor_on_sleep)
 	RegisterScriptCallback("actor_on_net_destroy", actor_on_net_destroy)

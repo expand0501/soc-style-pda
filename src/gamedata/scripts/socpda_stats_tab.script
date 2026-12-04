@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.7 by Expand
+	SoC style PDA statistic window 1.0.8 by Expand
 	Own "Statistics" PDA tab (replaces the engine's CUIRankingWnd while MCM "socpda/socpda_stats/stats_tab" is on).
 
 	How it is shown
@@ -350,7 +350,9 @@ function socpda_stats_tab:RefreshStats()
 	for i = 0, STAT_LAST do
 		if self.pos[i] then
 			local s
-			if imm and (i == 3 or i == 4) then
+			if i == DETAIL.art.stat then
+				s = socpda_core.artefacts_since_install()
+			elseif imm and (i == 3 or i == 4) then
 				s = socpda_core.confirmed_kills(i == 3 and "mon" or "npc")
 			end
 			if s == nil then

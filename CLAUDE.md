@@ -249,3 +249,13 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   measures the wallet during that dispatch, and artefacts use the transition in the game's actor_artefacts table.
   The fetch effect wraps its own delay_reward callback when scheduling it. Variants with a different timer contract
   retain immediate task-reward tracking. These replace the shared ground timer, timestamp pairing and dialog-payment window.
+
+## 1.0.8 artefact counter
+- Anomaly defines pelts with the artefact engine class and the item kind i_mutant_belt. The PDA checks the
+  item kind when a new artefact pickup is recorded and when loading old PDA breakdowns. The headline and
+  detail summary count only tracked artefacts. The original pre-install number is shown separately and
+  marked unfiltered. Show pre-install statistics (existing MCM setting) still controls that row.
+- In-game check: load a save with a Flesh Hide, Pseudodog Fur and genuine artefacts in the old breakdown.
+  Expect both pelt rows gone, the headline equal to the sum of genuine pickup rows, and the old baseline
+  separate. Pick up a new pelt and a new artefact, then save and reload. Only the artefact changes the PDA
+  count. Check a new playthrough for a zero baseline and verify the old row follows the existing MCM toggle.

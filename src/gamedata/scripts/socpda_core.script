@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.7 by Expand
+	SoC style PDA statistic window 1.0.8 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -84,6 +84,7 @@ end
 -- State (reset on every load)
 ------------------------------------------------------------------------------------------------------------------
 local data         = nil    -- this playthrough's save data
+local artefact_total = nil   -- cached sum of tracked pickups, recomputed after a pickup or load
 local loaded_flag  = false  -- load_state ran since the last first update (false = new game)
 local installed_now = false -- this session created the data for an existing playthrough
 local deaths       = 0
@@ -148,12 +149,20 @@ local function clean_counts(t)
 	return out
 end
 
+local function is_mutant_pelt(section)
+	return ini_sys:r_string_ex(section, "kind") == "i_mutant_belt"
+end
+
 local function clean_data(d)
 	if type(d) ~= "table" then return nil end
 	local out = new_data()
 	out.pid = type(d.pid) == "string" and d.pid ~= "" and d.pid or nil
 	for i = 1, #COUNTERS do
 		out[COUNTERS[i]] = clean_counts(d[COUNTERS[i]])
+	end
+	-- Older PDA versions recorded pelts alongside artefacts. The pre-install aggregate has no item IDs.
+	for section in pairs(out.art) do
+		if is_mutant_pelt(section) then out.art[section] = nil end
 	end
 	if type(d.read) == "table" then
 		for k, v in pairs(d.read) do
@@ -593,6 +602,7 @@ local function finish_item_take(session, actor, before, artefact_id, section, ..
 		local found = game_statistics and game_statistics.actor_artefacts
 		if found and found[artefact_id] then
 			inc(session.art, section)
+			artefact_total = nil
 			dbg("artefact found %s", section)
 		end
 	end
@@ -624,7 +634,10 @@ local function patch_item_take()
 		if IsArtefact(item) then
 			local found = game_statistics and game_statistics.actor_artefacts
 			if found and not found[id] then
-				return finish_item_take(session, actor, nil, id, item:section(), original(self, item, ...))
+				local section = item:section()
+				if not is_mutant_pelt(section) then
+					return finish_item_take(session, actor, nil, id, section, original(self, item, ...))
+				end
 			end
 		end
 		return original(self, item, ...)
@@ -988,10 +1001,10 @@ local function count_rows(rows, t, name_of, merge, fmt)
 	end
 end
 
-local function add_before(rows, base, fmt)
+local function add_before(rows, base, fmt, label)
 	base = tonumber(base) or 0
 	if cfg.show_untracked and base > 0 then
-		rows[#rows+1] = { text = game.translate_string("st_socpda_before_install"), count = base,
+		rows[#rows+1] = { text = game.translate_string(label or "st_socpda_before_install"), count = base,
 			value = fmt and fmt(base) or nil }
 	end
 end
@@ -1144,6 +1157,17 @@ local IMM_ROWS = {
 	end,
 }
 
+-- The game total also counts pelts. The PDA can verify by kind only what it tracked.
+function artefacts_since_install()
+	if not data then return 0 end
+	if artefact_total == nil then
+		local total = 0
+		for _, count in pairs(data.art) do total = total + count end
+		artefact_total = total
+	end
+	return artefact_total
+end
+
 local ROWS = {
 	mon = function(rows)
 		add_section(rows, "st_socpda_sec_kind")
@@ -1187,10 +1211,10 @@ local ROWS = {
 		add_before(rows, data.base_stash)
 	end,
 	art = function(rows)
-		add_summary(rows, "st_socpda_sum_art_found", stat_count("artefacts_found"))
+		add_summary(rows, "st_socpda_sum_art_found", artefacts_since_install())
 		add_section(rows, "st_socpda_sec_kind")
 		count_rows(rows, data.art, item_name, true)
-		add_before(rows, data.base_art)
+		add_before(rows, data.base_art, nil, "st_socpda_art_before_install")
 	end,
 	dress = function(rows)
 		count_rows(rows, data.dress, kind_name)
@@ -1331,6 +1355,7 @@ end
 
 local function load_state(m_data)
 	data = clean_data(m_data and m_data[DATA_KEY])
+	artefact_total = nil
 	loaded_flag = true
 	ground_items = {}
 	fetch_session = fetch_session + 1
@@ -1352,6 +1377,7 @@ local function actor_on_first_update()
 	if not loaded_flag then
 		-- new game (no save was loaded): drop what a previously loaded game left in memory
 		data = nil
+		artefact_total = nil
 	end
 	if not data then
 		data = new_data()

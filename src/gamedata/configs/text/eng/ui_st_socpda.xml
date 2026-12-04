@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.0.7 by Expand -->
+<!-- SoC style PDA statistic window 1.0.8 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>SoC style PDA statistic window</text>
@@ -290,7 +290,10 @@
 		<text>Surrendered enemies killed</text>
 	</string>
 	<string id="st_socpda_sum_art_found">
-		<text>Artefacts picked up in total</text>
+		<text>Artefacts picked up since installation</text>
+	</string>
+	<string id="st_socpda_art_before_install">
+		<text>Before installation (unfiltered)</text>
 	</string>
 	<string id="st_socpda_wpn_none">
 		<text>No weapon / other</text>

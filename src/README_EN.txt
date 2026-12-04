@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.0.7 by Expand
+SoC style PDA statistic window 1.0.8 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -75,6 +75,9 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.0.8  - mutant pelts are excluded from PDA artefact counts, including old saves.
+        The number from before installation is shown separately as unfiltered.
+
 1.0.7  - ranks expand in Wounded Helped and Enemies Surrendered.
         Rapid ground-money pickups count separately. The artefact breakdown
         follows the game's first-pickup counter. PDA sales no longer count as

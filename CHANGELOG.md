@@ -1,5 +1,8 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.8 (2026-12-05): mutant pelts are excluded from new PDA artefact pickups and from older saved breakdowns.
+  The PDA headline counts tracked artefacts, and the historical pre-install figure is shown separately as unfiltered.
+
 - 1.0.7 (2026-12-05): faction ranks expand in Wounded Helped and Enemies Surrendered. Ground money is counted
   per pickup, artefact details follow the game's first-pickup record by item ID, and delayed vanilla/GAMMA
   fetch payouts are measured in their own timer callback. Other dialog payments are excluded from task rewards.

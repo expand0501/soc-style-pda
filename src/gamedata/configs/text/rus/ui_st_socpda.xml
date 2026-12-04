@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.0.7 by Expand -->
+<!-- SoC style PDA statistic window 1.0.8 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>Окно статистики ПДА в стиле ТЧ</text>
@@ -290,7 +290,10 @@
 		<text>Убито сдавшихся</text>
 	</string>
 	<string id="st_socpda_sum_art_found">
-		<text>Всего подобрано артефактов</text>
+		<text>Артефакты, найденные после установки</text>
+	</string>
+	<string id="st_socpda_art_before_install">
+		<text>До установки (без фильтра)</text>
 	</string>
 	<string id="st_socpda_wpn_none">
 		<text>Без оружия / другое</text>

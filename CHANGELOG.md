@@ -1,5 +1,9 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.7 (2026-12-05): faction ranks expand in Wounded Helped and Enemies Surrendered. Ground money is counted
+  per pickup, artefact details follow the game's first-pickup record by item ID, and delayed vanilla/GAMMA
+  fetch payouts are measured in their own timer callback. Other dialog payments are excluded from task rewards.
+
 - 1.0.6 (Expand, 2026-12-04): money found has two rows: "On bodies" (Russian "На трупах") and "In boxes, stashes
   and on the ground" ("В ящиках, тайниках и на земле"; ground pickups from 1.0.5 go here, the separate ground row is
   gone). With the PDA Hacking mod installed: row "Extracted from hacked PDAs" ("Взломано с ПДА") = money paid by its

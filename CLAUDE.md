@@ -239,3 +239,13 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   runner's handler (registered after ours) got the event. Not yet checked by Expand in game (Statistics tab, hint).
 - 1.0.4 (2026-12-04, released, confirmed in game by Expand): stashes and boxes merged into one money-found row (see "Detail list placement and money
   found").
+
+## 1.0.7 regression checks
+- Open each of People Killed, Wounded Helped and Enemies Surrendered with at least one faction. One click opens its ranks and the next closes them. An empty list is inconclusive.
+- Pick up two money items in quick succession (e.g. payouts of 3 and 7 RU). The found total rises by 10 RU, and each pickup is logged separately with debug on. A cancelled pickup adds zero.
+- Retake a counted artefact and take a new one in the same tick. Only the new section and the game total increase. Repeat after save/load.
+- Complete a fetch task and sell a PDA in the same dialog. The delayed fetch payout increases Task Rewards once and the PDA payment does not change it. Check an immediate task reward as well.
+- Implementation: the vanilla item-take handler is wrapped before the actor binder registers it. Ground money
+  measures the wallet during that dispatch, and artefacts use the transition in the game's actor_artefacts table.
+  The fetch effect wraps its own delay_reward callback when scheduling it. Variants with a different timer contract
+  retain immediate task-reward tracking. These replace the shared ground timer, timestamp pairing and dialog-payment window.

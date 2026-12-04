@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.6 by Expand
+	SoC style PDA statistic window 1.0.7 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -404,11 +404,8 @@ end
 -- money before and after), task rewards (money gained between actor_on_task_callback and the "tasks_completed"
 -- increment: task_manager.task_callback gives the reward in between)
 ------------------------------------------------------------------------------------------------------------------
--- Some rewards come later: fetch tasks (tasks_fetch.fetch_reward_and_remove) pay from a 1 s CreateTimeEvent through
--- dialogs.relocate_money(..., "in"). Money given that way within TASK_LATE_MS after a completion counts too.
-local TASK_LATE_MS = 3000
 local task_money0 = nil
-local task_late_until = 0   -- time_global() until which relocate_money "in" counts as a task reward
+local fetch_session = 0
 
 local function trade_done(m0, ...)
 	local actor = db.actor
@@ -428,30 +425,51 @@ local function trade_done(m0, ...)
 	return ...
 end
 
--- dialogs.relocate_money(victim, num, type): late task rewards (see TASK_LATE_MS). Ignored while a completion is
--- being processed (task_money0 set): the money difference counts those.
-local function relocate_money_in(num, kind)
-	if not (data and kind == "in" and task_money0 == nil) then return end
-	num = tonumber(num)
-	if num and num > 0 and time_global() <= task_late_until then
-		inc_by(data.money, "task", floor(num))
-		dbg("late task reward %s", num)
-	end
-end
+-- Tasks QoL Pack and vanilla schedule the fetch payout inside fetch_reward_and_remove.
+-- Wrap just that event when the effect schedules it. Other dialog payments never enter this path.
+local fetch_patched = false
 
-local relocate_patched = false
-local function patch_relocate_money()
-	if relocate_patched then return end
-	local orig = dialogs and dialogs.relocate_money
-	if type(orig) ~= "function" then
-		printf("%s dialogs.relocate_money not found: delayed task rewards are not counted", TAG)
-		return
+local function patch_fetch_reward()
+	if fetch_patched or not tasks_fetch then return end
+	local effects = xr_effects
+	local original = effects and effects.fetch_reward_and_remove
+	if type(original) ~= "function" then return end
+
+	effects.fetch_reward_and_remove = function(...)
+		local schedule = CreateTimeEvent
+		if not data or type(schedule) ~= "function" then return original(...) end
+		local session = fetch_session
+		local function schedule_fetch(event_id, action_id, delay, callback, ...)
+			if event_id ~= 0 or action_id ~= "delay_reward" or type(callback) ~= "function" then
+				return schedule(event_id, action_id, delay, callback, ...)
+			end
+			local function measure_reward(...)
+				local actor = db.actor
+				if not (actor and data) or fetch_session ~= session or task_money0 ~= nil then return callback(...) end
+				local before = actor:money()
+				local function finish(...)
+					if data and db.actor == actor and fetch_session == session then
+						local amount = actor:money() - before
+						if amount > 0 then
+							inc_by(data.money, "task", amount)
+							dbg("late fetch task reward %s", amount)
+						end
+					end
+					return ...
+				end
+				return finish(callback(...))
+			end
+			return schedule(event_id, action_id, delay, measure_reward, ...)
+		end
+		local function restore(ok, ...)
+			_G.CreateTimeEvent = schedule
+			if not ok then error((...), 0) end
+			return ...
+		end
+		_G.CreateTimeEvent = schedule_fetch
+		return restore(pcall(original, ...))
 	end
-	dialogs.relocate_money = function(victim, num, kind, ...)
-		relocate_money_in(num, kind)
-		return orig(victim, num, kind, ...)
-	end
-	relocate_patched = true
+	fetch_patched = true
 end
 
 local trade_patched = false
@@ -546,35 +564,76 @@ local function actor_menu_mode_changed(mode, last_mode)
 	dbg("money found %s (%s)", d, kind)
 end
 
--- Money picked up from the ground (smashed boxes, money thrown out by artefacts, ...): the engine sends
--- actor_on_item_before_pickup only for pickups from the ground (Actor_Feel), so the wallet is noted there and
--- compared one frame after the take, when item_money's actor_on_item_take has run whatever the callback order.
--- A pickup cancelled by another mod sends no take; the note is overwritten by the next pickup.
-local ground_id, ground_money0 = nil, nil
-
-local function ground_money_done()
-	local m0 = ground_money0
-	ground_id, ground_money0 = nil, nil
-	local actor = db.actor
-	if not (m0 and data and actor) then return true end
-	local d = actor:money() - m0
-	if d > 0 then
-		inc_by(data.money, "found_box", d)
-		if d > (data.money.max_found or 0) then data.money.max_found = d end
-		dbg("money picked up %s", d)
-	end
-	return true
-end
+-- The before-pickup callback identifies ground items. The binder's take callback brackets the
+-- entire dispatch, including item_money's conversion, regardless of callback registration order.
+local ground_items = {}
 
 local function actor_on_item_before_pickup(item)
-	if not (data and item and IsItem("money", item:section())) then return end
-	local actor = db.actor
-	if not (actor and actor:alive()) then return end
-	ground_id, ground_money0 = item:id(), actor:money()
+	if not (data and item) then return end
+	local section = item:section()
+	if IsItem("money", section) then ground_items[item:id()] = section end
 end
 
--- Faction of a stalker or trader. _g.character_community / alife_character_community return "monster" for
--- everything that is not of a stalker class, and traders (Sidorovich, Forester...) have their own class.
+local function on_item_unregister(item)
+	local id = item and item.id
+	if id then ground_items[id] = nil end
+end
+
+local function finish_item_take(session, actor, before, artefact_id, section, ...)
+	if data ~= session then return ... end
+	if before and db.actor == actor then
+		local amount = actor:money() - before
+		if amount > 0 then
+			local money = session.money
+			inc_by(money, "found_box", amount)
+			if amount > (money.max_found or 0) then money.max_found = amount end
+			dbg("money picked up %s", amount)
+		end
+	elseif artefact_id then
+		local found = game_statistics and game_statistics.actor_artefacts
+		if found and found[artefact_id] then
+			inc(session.art, section)
+			dbg("artefact found %s", section)
+		end
+	end
+	return ...
+end
+
+local pickup_patched = false
+local function patch_item_take()
+	if pickup_patched then return end
+	local binder = bind_stalker_ext
+	local original = binder and binder.actor_on_item_take
+	if type(original) ~= "function" then
+		printf("%s actor item-take handler missing: ground money and artefact details are not counted", TAG)
+		return
+	end
+
+	-- bind_stalker registers this function during actor binder reinit, after on_game_start.
+	binder.actor_on_item_take = function(self, item, ...)
+		local session, actor = data, db.actor
+		if not (session and actor and item) then return original(self, item, ...) end
+		local id = item:id()
+		local ground_section = ground_items[id]
+		if ground_section then
+			ground_items[id] = nil
+			if ground_section == item:section() then
+				return finish_item_take(session, actor, actor:money(), nil, nil, original(self, item, ...))
+			end
+		end
+		if IsArtefact(item) then
+			local found = game_statistics and game_statistics.actor_artefacts
+			if found and not found[id] then
+				return finish_item_take(session, actor, nil, id, item:section(), original(self, item, ...))
+			end
+		end
+		return original(self, item, ...)
+	end
+	pickup_patched = true
+	RegisterScriptCallback("actor_on_item_before_pickup", actor_on_item_before_pickup)
+	RegisterScriptCallback("server_entity_on_unregister", on_item_unregister)
+end
+
 local function obj_community(obj)
 	if obj and (IsStalker(obj) or IsTrader(obj)) then
 		local comm = obj:character_community()
@@ -603,33 +662,7 @@ end
 -- Statistics with extra detail, attributed when the game increments its own counter
 -- (game_statistics.increment_statistic, wrapped once in on_game_start)
 ------------------------------------------------------------------------------------------------------------------
-local art_take_t, art_take_sec = nil, nil   -- last artefact taken and not matched yet (time_global, section)
-local art_found_t = nil                     -- last "artefacts_found" increment not matched yet (time_global)
 local loot_key = nil                        -- mutant kind of the last opened mutant loot window
-
-local function count_art(sec)
-	inc(data.art, sec)
-	art_take_t, art_take_sec, art_found_t = nil, nil, nil
-	dbg("artefact found %s", sec)
-end
-
--- game_statistics.actor_on_item_take counts "artefacts_found" on the first pickup of an artefact. The order of
--- that callback and ours is unknown, so each side notes the time and whichever runs second pairs them (both run
--- in the same callback dispatch, same time_global()).
-local function actor_on_item_take(item)
-	if not (data and item) then return end
-	if ground_id and item:id() == ground_id then
-		CreateTimeEvent("socpda", "ground_money", 0, ground_money_done)
-		return
-	end
-	if not IsArtefact(item) then return end
-	local t = time_global()
-	if art_found_t == t then
-		count_art(item:section())
-	else
-		art_take_t, art_take_sec = t, item:section()
-	end
-end
 
 local function monster_on_loot_init(victim)
 	loot_key = victim and monster_key(victim) or nil
@@ -681,13 +714,6 @@ local function on_statistic(name)
 		inc(data.box, level.name() or "unknown")
 	elseif name == "stashes_found" then
 		inc(data.stash, level.name() or "unknown")
-	elseif name == "artefacts_found" then
-		local t = time_global()
-		if art_take_t == t and art_take_sec then
-			count_art(art_take_sec)
-		else
-			art_found_t = t
-		end
 	elseif name == "field_dressings" then
 		inc(data.dress, loot_key or "unknown")
 		loot_key = nil
@@ -705,7 +731,6 @@ local function on_statistic(name)
 			dbg("task reward %s", d)
 		end
 		task_money0 = nil
-		task_late_until = time_global() + TASK_LATE_MS
 	elseif name == "helicopters_downed" then
 		inc(data.heli, level.name() or "unknown")
 	elseif name == "wounded_helped" then
@@ -1307,7 +1332,9 @@ end
 local function load_state(m_data)
 	data = clean_data(m_data and m_data[DATA_KEY])
 	loaded_flag = true
-	lt_level, lt_start, task_money0, task_late_until = nil, nil, nil, 0
+	ground_items = {}
+	fetch_session = fetch_session + 1
+	lt_level, lt_start, task_money0 = nil, nil, nil
 	loot_money0 = nil
 end
 
@@ -1321,7 +1348,7 @@ end
 
 local function actor_on_first_update()
 	installed_now = false
-	ground_id, ground_money0 = nil, nil
+	ground_items = {}
 	if not loaded_flag then
 		-- new game (no save was loaded): drop what a previously loaded game left in memory
 		data = nil
@@ -1388,7 +1415,9 @@ end
 
 local function actor_on_net_destroy()
 	flush_level_time()   -- level change: in case the save ran after the actor was destroyed
-	lt_level, lt_start, task_money0, task_late_until = nil, nil, nil, 0
+	ground_items = {}
+	fetch_session = fetch_session + 1
+	lt_level, lt_start, task_money0 = nil, nil, nil
 	loot_money0 = nil
 end
 
@@ -1404,8 +1433,6 @@ function on_game_start()
 	RegisterScriptCallback("npc_on_death_callback", npc_on_death_callback)
 	RegisterScriptCallback("monster_on_death_callback", monster_on_death_callback)
 	RegisterScriptCallback("on_option_change", on_option_change)
-	RegisterScriptCallback("actor_on_item_take", actor_on_item_take)
-	RegisterScriptCallback("actor_on_item_before_pickup", actor_on_item_before_pickup)
 	RegisterScriptCallback("monster_on_loot_init", monster_on_loot_init)
 	RegisterScriptCallback("actor_on_sleep", actor_on_sleep)
 	RegisterScriptCallback("actor_on_net_destroy", actor_on_net_destroy)
@@ -1418,7 +1445,8 @@ function on_game_start()
 	RegisterScriptCallback("monster_on_actor_use_callback", body_searched)
 	patch_statistics()
 	patch_trade()
-	patch_relocate_money()
+	patch_item_take()
+	patch_fetch_reward()
 	patch_pda_hack()
 	-- actor_on_death is added by the modded exes' callbacks_gameobject.script; make sure it's loaded first
 	if callbacks_gameobject then

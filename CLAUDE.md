@@ -272,3 +272,29 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   their normal routing. A restricted PDA alone cannot verify the SoC tab.
 - In `G.A.M.M.A` or another profile with Fatal Error absent, enable this build and check Statistics with its
   existing MCM option on and off. This exercises the original startup path. Check a looted PDA in each profile.
+
+## Storms and death details (1.1.0)
+
+- The normal grid puts Deaths in the old psi-storm cell. Storms Survived combines the two vanilla counters and
+  keeps their per-location lists. The existing Show Deaths option controls the Deaths cell. Immersive mode still
+  hides it and shows the separate Revival System entry when the API is available.
+- socpda_outcomes loads the existing socpda_deaths.ltx total and appends each new confirmed outcome to
+  socpda_outcomes.log, keyed by the same playthrough id. Legacy deaths have no location or cause.
+  Only actor_on_death records a death. Before-death and recent-hit callbacks supply best-effort cause attribution.
+- The Seraphim camera-effector completion records a save for a living actor. Revival System uses its own
+  save-backed totals and event breakdown. A rescue to safety is a completed carry to a base or other safe place.
+- Psy Stress Remake logs a zombification only on its conversion message and logical zombified stage. Its health
+  setter supplies the active weather event when psy health reaches zero. That context can survive the conversion
+  scene ending after the weather event. The weather breakdown records context, since multiple sources can
+  contribute to a terminal psy result.
+
+### In-game checks for 1.1.0
+
+- Open Statistics on a compatible PDA. Verify the third top cell, the combined Storms Survived total and both
+  location lists, the Deaths arrow and the existing MCM / immersive layouts.
+- In an isolated save, die to a known attacker and reload. Verify one new death with the matching map and cause
+  and one legacy subtotal if a pre-1.1.0 death journal exists. A death without recognized evidence is Unknown.
+- Trigger a Seraphim save and a Revival System recovery, including one successful carry. Verify only the matching
+  survival counts advance. Test base GAMMA with the optional integrations absent.
+- Force Psy Stress Remake zombification during each weather event and outside one. Verify the relevant row advances
+  once, the death count stays unchanged, and reloading a zombified save does not count its faction restoration.

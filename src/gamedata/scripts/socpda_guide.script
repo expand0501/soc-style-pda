@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.9 by Expand
+	SoC style PDA statistic window 1.1.0 by Expand
 	Encyclopedia ("Guide") read marks: an article is white until the player clicks it, then gray.
 	A category is white while it has an unlocked article that was not read yet.
 

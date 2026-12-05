@@ -1,11 +1,12 @@
 {
   "name": "SoC style PDA statistic window",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "zip": "SoC_style_PDA_statistic_window_by_Expand_{version}",
   "versionFiles": [
     "src/README_EN.txt",
     "src/README_RU.txt",
     "src/gamedata/scripts/socpda_core.script",
+    "src/gamedata/scripts/socpda_outcomes.script",
     "src/gamedata/scripts/socpda_stats_tab.script",
     "src/gamedata/scripts/socpda_guide.script",
     "src/gamedata/configs/text/eng/ui_st_socpda.xml",

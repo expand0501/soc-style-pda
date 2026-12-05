@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.9 by Expand
+	SoC style PDA statistic window 1.1.0 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -11,10 +11,7 @@
 	Data
 	- Per playthrough, in the save (save_state / load_state, key "socpda"): kills per mutant kind and per
 	  faction|rank, read encyclopedia articles, the vanilla kill totals at install time, the playthrough id.
-	- Deaths can't live in the save: after a death the player loads an older save. They are kept in
-	  <savedgames>\socpda_deaths.ltx as "<playthrough id> = <count>", written on each real death
-	  (callback actor_on_death of the modded exes, sent only when the actor really dies, so deaths cancelled by
-	  other mods in actor_on_before_death are not counted).
+	- Player outcomes that survive reloads are stored by socpda_outcomes.
 	- Playthrough id: random on a new game; for a save made before this mod was installed, derived from the
 	  actor's name and the game's start time, so loading that save again after a death finds the same counter.
 --]]
@@ -23,11 +20,10 @@ local TAG      = "[SoCPDA]"
 local MCM_ID   = "socpda"
 local DATA_KEY = "socpda"
 local DATA_VER = 7
-local DEATHS_FILE = "socpda_deaths.ltx"
 
 local type, pairs, ipairs, tostring, tonumber, printf = type, pairs, ipairs, tostring, tonumber, printf
 local floor, random = math.floor, math.random
-local sort, concat = table.sort, table.concat
+local sort = table.sort
 local AC_ID = AC_ID
 
 ------------------------------------------------------------------------------------------------------------------
@@ -87,8 +83,6 @@ local data         = nil    -- this playthrough's save data
 local artefact_total = nil   -- cached sum of tracked pickups, recomputed after a pickup or load
 local loaded_flag  = false  -- load_state ran since the last first update (false = new game)
 local installed_now = false -- this session created the data for an existing playthrough
-local deaths       = 0
-local deaths_tbl   = nil    -- contents of the deaths file
 
 -- Counters (string key -> count). Kept in the save under these names.
 --   mon: kills per mutant kind, npc: kills per "faction|rank", task: completed tasks per giver faction,
@@ -197,54 +191,7 @@ local function clean_data(d)
 end
 
 ------------------------------------------------------------------------------------------------------------------
--- Deaths file
-------------------------------------------------------------------------------------------------------------------
-local function deaths_path()
-	local fs = getFS()
-	local dir = fs and fs:update_path("$game_saves$", "")
-	if not dir or dir == "" then return nil end
-	return dir .. DEATHS_FILE
-end
-
-local function read_deaths_file()
-	local t = {}
-	local path = deaths_path()
-	local f = path and io.open(path, "r")
-	if f then
-		for line in f:lines() do
-			local k, v = line:match("^%s*([%w_]+)%s*=%s*(%d+)")
-			if k then t[k] = tonumber(v) end
-		end
-		f:close()
-	end
-	return t
-end
-
-local function write_deaths_file(t)
-	local path = deaths_path()
-	if not path then
-		printf("%s cannot resolve the savedgames folder: death not stored", TAG)
-		return
-	end
-	if lfs and lfs.mkdir then
-		lfs.mkdir(getFS():update_path("$game_saves$", ""))
-	end
-	local f = io.open(path, "w")
-	if not f then
-		printf("%s cannot write %s: death not stored", TAG, path)
-		return
-	end
-	local keys = {}
-	for k in pairs(t) do keys[#keys+1] = k end
-	sort(keys)
-	local lines = { "; SoC style PDA statistic window by Expand: player deaths per playthrough (id = count)" }
-	for i = 1, #keys do
-		lines[#lines+1] = keys[i] .. " = " .. tostring(t[keys[i]])
-	end
-	f:write(concat(lines, "\n"), "\n")
-	f:close()
-end
-
+-- Playthrough identity
 -- djb2 string hash -> 8 hex digits
 local function hash_str(s)
 	local h = 5381
@@ -307,7 +254,8 @@ local function make_pid(new_game)
 end
 
 function get_deaths()
-	return deaths
+	local totals = socpda_outcomes.totals()
+	return totals and totals.death or 0
 end
 
 ------------------------------------------------------------------------------------------------------------------
@@ -1168,6 +1116,34 @@ function artefacts_since_install()
 	return artefact_total
 end
 
+local function revival_rows(rows, t)
+	if not t then return end
+	add_section(rows, "st_socpda_sec_rev_how")
+	add_value(rows, "st_socpda_rev_base", floor(tonumber(t.base) or 0), tostring)
+	add_value(rows, "st_socpda_rev_safe", floor(tonumber(t.safe) or 0), tostring)
+	add_value(rows, "st_socpda_rev_spot", floor(tonumber(t.spot) or 0), tostring)
+	add_section(rows, "st_socpda_sec_rev_cause")
+	count_rows(rows, data.revc, rev_cause_name, true)
+	add_before(rows, data.base_rev)
+	add_section(rows, "st_socpda_sec_rev_savior")
+	count_rows(rows, data.revs, savior_name)
+	add_before(rows, data.base_rev)
+	if next(data.revl) then
+		add_section(rows, "st_socpda_sec_rev_place")
+		count_rows(rows, data.revl, level_name)
+	end
+end
+
+local function death_cause_name(key)
+	return translated("st_socpda_outcome_" .. key) or rev_cause_name(key)
+end
+
+local ZOMBIE_CAUSES = { "emission", "psi_storm", "both_events", "other" }
+
+function storms_survived()
+	return stat_count("emissions") + stat_count("psi_storms")
+end
+
 local ROWS = {
 	mon = function(rows)
 		add_section(rows, "st_socpda_sec_kind")
@@ -1238,32 +1214,50 @@ local ROWS = {
 		count_rows(rows, data.ltime, level_name, false, fmt_time)
 		add_before(rows, data.base_ltime, fmt_time)
 	end,
-	emis = function(rows)
+	storms = function(rows)
+		add_summary(rows, "st_socpda_sum_emissions", stat_count("emissions"))
+		add_section(rows, "st_socpda_detail_emis")
 		count_rows(rows, data.emis, level_name)
 		add_before(rows, data.base_emis)
-	end,
-	psi = function(rows)
+		add_summary(rows, "st_socpda_sum_psi_storms", stat_count("psi_storms"))
+		add_section(rows, "st_socpda_detail_psi")
 		count_rows(rows, data.psi, level_name)
 		add_before(rows, data.base_psi)
 	end,
-	rev = function(rows)
-		local t = revival_totals()
-		local total = t and floor(tonumber(t.total) or 0) or 0
-		if total <= 0 then return end
-		add_section(rows, "st_socpda_sec_rev_how")
-		add_value(rows, "st_socpda_rev_base", floor(tonumber(t.base) or 0), tostring)
-		add_value(rows, "st_socpda_rev_safe", floor(tonumber(t.safe) or 0), tostring)
-		add_value(rows, "st_socpda_rev_spot", floor(tonumber(t.spot) or 0), tostring)
-		add_section(rows, "st_socpda_sec_rev_cause")
-		count_rows(rows, data.revc, rev_cause_name, true)
-		add_before(rows, data.base_rev)
-		add_section(rows, "st_socpda_sec_rev_savior")
-		count_rows(rows, data.revs, savior_name)
-		add_before(rows, data.base_rev)
-		if next(data.revl) then
-			add_section(rows, "st_socpda_sec_rev_place")
-			count_rows(rows, data.revl, level_name)
+	deaths = function(rows)
+		local t = socpda_outcomes.totals()
+		if not t then return end
+		if next(t.locations) then
+			add_section(rows, "st_socpda_sec_death_locations")
+			count_rows(rows, t.locations, level_name)
+			add_section(rows, "st_socpda_sec_death_causes")
+			count_rows(rows, t.causes, death_cause_name)
+		else
+			rows[#rows+1] = { text = game.translate_string("st_socpda_no_death_details"), value = "" }
 		end
+		if t.legacy > 0 then
+			add_value(rows, "st_socpda_legacy_deaths", t.legacy, tostring)
+		end
+		add_section(rows, "st_socpda_sec_death_outcomes")
+		add_value(rows, "st_socpda_seraphim_saves", t.seraphim, tostring)
+		if socpda_outcomes.tracks_zombification() then
+			add_summary(rows, "st_socpda_zombifications", t.zombification)
+			for _, cause in ipairs(ZOMBIE_CAUSES) do
+				local n = t.zombie_causes[cause]
+				if n or cause == "emission" or cause == "psi_storm" then
+					add_value(rows, "st_socpda_zombie_" .. cause, n or 0, tostring)
+				end
+			end
+		end
+		local rt = revival_totals()
+		if rt then
+			add_summary(rows, "st_socpda_sum_revivals", tonumber(rt.total) or 0)
+			add_summary(rows, "st_socpda_sum_rescues", (tonumber(rt.base) or 0) + (tonumber(rt.safe) or 0))
+			revival_rows(rows, rt)
+		end
+	end,
+	rev = function(rows)
+		revival_rows(rows, revival_totals())
 	end,
 	money = function(rows)
 		local m = data.money
@@ -1354,6 +1348,7 @@ local function save_state(m_data)
 end
 
 local function load_state(m_data)
+	socpda_outcomes.clear()
 	data = clean_data(m_data and m_data[DATA_KEY])
 	artefact_total = nil
 	loaded_flag = true
@@ -1415,9 +1410,9 @@ local function actor_on_first_update()
 	lt_start = now
 	loaded_flag = false
 
-	deaths_tbl = read_deaths_file()
-	deaths = deaths_tbl[data.pid] or 0
-	dbg("playthrough %s, deaths %s, installed now %s", data.pid, deaths, tostring(installed_now))
+	socpda_outcomes.load(data.pid)
+	socpda_outcomes.install_patches()
+	dbg("playthrough %s, deaths %s, installed now %s", data.pid, get_deaths(), tostring(installed_now))
 
 	-- revivals made before they were recorded (Revival System added later, or this mod older than 1.0.2)
 	if data.base_rev == nil or installed_now then
@@ -1430,16 +1425,8 @@ local function actor_on_first_update()
 	end
 end
 
-local function actor_on_death()
-	if not (data and data.pid) then return end
-	deaths_tbl = read_deaths_file()   -- another game session may have written it
-	deaths = (deaths_tbl[data.pid] or deaths) + 1
-	deaths_tbl[data.pid] = deaths
-	write_deaths_file(deaths_tbl)
-	dbg("death %s stored for %s", deaths, data.pid)
-end
-
 local function actor_on_net_destroy()
+	socpda_outcomes.clear()
 	flush_level_time()   -- level change: in case the save ran after the actor was destroyed
 	ground_items = {}
 	fetch_session = fetch_session + 1
@@ -1476,7 +1463,7 @@ function on_game_start()
 	patch_pda_hack()
 	-- actor_on_death is added by the modded exes' callbacks_gameobject.script; make sure it's loaded first
 	if callbacks_gameobject then
-		RegisterScriptCallback("actor_on_death", actor_on_death)
+		socpda_outcomes.register()
 		RegisterScriptCallback("actor_on_task_callback", actor_on_task_callback)
 	else
 		printf("%s callbacks_gameobject.script not found: deaths and tasks are not counted", TAG)

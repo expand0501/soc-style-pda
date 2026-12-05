@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.0.9 by Expand
+SoC style PDA statistic window 1.1.0 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -6,7 +6,10 @@ Brings PDA features of Shadow of Chernobyl to the PDA:
 - Death counter: "Deaths: N" in the Statistics tab. A death still counts after you
   load a save, so at the end of the game you see how often you died (like Invictus,
   without the permadeath). If the mod was installed mid-game, hovering the counter
-  shows how long you had been in the Zone by then.
+  shows how long you had been in the Zone by then. The arrow opens deaths by
+  location and cause, Seraphim saves, and zombifications with Psy Stress Remake.
+  Zombification breakdowns show which weather event was active when psy health
+  reached zero. Revival System adds revivals and rescues to safety.
 - Detailed kill statistics: the arrows next to "Mutants killed" and "Stalkers killed"
   open lists - every mutant kind with its count ("Boars - 100") and the people you
   killed by faction ("Bandits - 650"); click a faction to show its ranks
@@ -21,7 +24,8 @@ Brings PDA features of Shadow of Chernobyl to the PDA:
   show companions lost and surrendered enemies killed; tasks also show failed and
   cancelled ones.
 - Every statistic of the upper table has an arrow: time in the Zone per location
-  and time slept, emissions and psi-storms survived per location, money (earned
+  and time slept, storms survived (emissions and psi-storms with separate
+  totals and locations), money (earned
   and spent on trade, biggest sale and purchase, task rewards, money found on
   bodies, in stashes and boxes). Time per location, sleep and money are counted
   from the install of the mod. Lists open in the left panel; the stalker
@@ -60,9 +64,11 @@ INSTALL / REMOVE MID-GAME
   in your saves.
 
 WHERE THE DEATHS ARE STORED
-Loading a save would undo a counter kept in the save, so deaths are kept in
-  <Anomaly>\appdata\savedgames\socpda_deaths.ltx
-(one line per playthrough). Delete a line to reset that counter.
+Deaths, Seraphim saves and zombifications survive loading older saves. New
+events are logged per playthrough in
+  <Anomaly>\appdata\savedgames\socpda_outcomes.log
+Old totals in socpda_deaths.ltx still count, but have no location or cause.
+Revival System keeps its own statistics with the loaded save.
 
 COMPATIBILITY
 - With Fatal Error 1.7.9.6, the SoC tab is available on PDAs that support Statistics.
@@ -76,6 +82,8 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.1.0  - combined storm statistics and added detailed deaths and survival outcomes.
+
 1.0.9  - compatibility with the Statistics tab in Fatal Error 1.7.9.6.
 
 1.0.8  - mutant pelts are excluded from PDA artefact counts, including old saves.

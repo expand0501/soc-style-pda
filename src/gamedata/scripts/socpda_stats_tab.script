@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.9 by Expand
+	SoC style PDA statistic window 1.1.0 by Expand
 	Own "Statistics" PDA tab (replaces the engine's CUIRankingWnd while MCM "socpda/socpda_stats/stats_tab" is on).
 
 	How it is shown
@@ -28,22 +28,21 @@ local function cell(col, row)
 	return { 53 + 179 * col + 28, 101 + 35 * row + 9 }
 end
 -- engine stat indexes of the upper table, filled into the cells row by row (order of the vanilla
--- pda_ranking_16.xml): time, emissions, psi-storms, money / mutants killed, PDAs delivered, boxes smashed, level
+-- pda_ranking_16.xml): time, storms, deaths, money / mutants killed, PDAs delivered, boxes smashed, level
 -- changes / stalkers killed, tasks, artefacts, surrenders / helicopters, stashes, wounded helped, field dressings
-local UPPER = { 0, 1, 7, 18, 3, 8, 5, 12, 4, 2, 10, 13, 9, 6, 11, 14 }
+local UPPER = { 0, 1, "deaths", 18, 3, 8, 5, 12, 4, 2, 10, 13, 9, 6, 11, 14 }
 -- immersive mode: boxes smashed is hidden (nothing in the Zone could record it); the other upper cells move up
 local IMM_HIDDEN = { [5] = true }
--- bottom caption bar: achievements, levels visited, articles, deaths (normal mode) / times brought back (immersive
--- mode with Revival System), in this order; spread over the bar by how many are shown
-local BOTTOM_ORDER = { 16, 17, 15, "deaths", "rev" }
-local BOTTOM_XS = { [2] = { 237, 422 }, [3] = { 177, 356, 540 }, [4] = { 52, 237, 422, 607 } }
+-- Bottom bar entries are spread out according to how many are shown.
+local BOTTOM_ORDER = { 16, 17, 15 }
+local BOTTOM_XS = { [2] = { 237, 422 }, [3] = { 177, 356, 540 } }
 local BOTTOM_Y = 264
 -- immersive mode without the achievements panel (MCM): the rankings panel moves to the middle of the lower area
 -- while no detail list is open (lists open in the achievements panel's place, left)
 local RANK_DX = -208
 -- immersive mode: hover hint of each statistic = where the stalker's PDA got it from (st_socpda_src_<name>)
 local STAT_SOURCE = {
-	[0] = "clock", [1] = "broadcast", [7] = "broadcast", [18] = "wallet", [3] = "kills_mon", [8] = "data",
+	[0] = "clock", [1] = "broadcast", [18] = "wallet", [3] = "kills_mon", [8] = "data",
 	[12] = "gps", [4] = "kills_npc", [2] = "contracts", [10] = "detector", [13] = "own", [9] = "own",
 	[6] = "stash", [11] = "own", [14] = "own", [15] = "guide", [17] = "gps",
 }
@@ -55,6 +54,7 @@ local OPEN_COLOR = GetARGB(255, 255, 175, 70)   -- arrow of the open list
 local STAT_LAST = 18
 local function stat_caption_id(i)
 	if i == 18 then return "pda_stat_money" end
+	if i == 1 then return "st_socpda_storms_survived" end
 	return "pda_stat_" .. (i + 1)
 end
 
@@ -91,13 +91,13 @@ local DETAIL = {
 	wnd   = { stat = 11, caption = "st_socpda_detail_wnd",   empty = "st_socpda_no_data" },
 	surr  = { stat = 13, caption = "st_socpda_detail_surr",  empty = "st_socpda_no_data" },
 	time  = { stat = 0,  caption = "st_socpda_detail_time",  empty = "st_socpda_no_data" },
-	emis  = { stat = 1,  caption = "st_socpda_detail_emis",  empty = "st_socpda_no_data" },
-	psi   = { stat = 7,  caption = "st_socpda_detail_psi",   empty = "st_socpda_no_data" },
+	storms = { stat = 1, caption = "st_socpda_detail_storms", empty = "st_socpda_no_data" },
+	deaths = { stat = "deaths", caption = "st_socpda_detail_deaths", empty = "st_socpda_no_data" },
 	money = { stat = 18, caption = "st_socpda_detail_money", empty = "st_socpda_no_data" },
 	rev   = { stat = "rev", caption = "st_socpda_detail_rev", empty = "st_socpda_no_data" },
 }
 local DETAIL_ORDER = { "mon", "npc", "task", "lvl", "pda", "box", "art", "stash", "dress", "heli", "wnd",
-	"surr", "time", "emis", "psi", "money", "rev" }
+	"surr", "time", "storms", "deaths", "money", "rev" }
 
 local SINGLETON = nil
 
@@ -129,10 +129,13 @@ function socpda_stats_tab:InitControls()
 	-- statistics
 	self.cap, self.val = {}, {}
 	for i = 0, STAT_LAST do
-		self.cap[i] = xml:InitTextWnd("stat_caption", self)
-		self.val[i] = xml:InitTextWnd("stat_value", self)
-		self.cap[i]:SetTextST(stat_caption_id(i))
-		self.cap[i]:AdjustWidthToText()
+		if i ~= 7 then   -- psi-storms share the storms cell with emissions
+			local cap = xml:InitTextWnd("stat_caption", self)
+			cap:SetTextST(stat_caption_id(i))
+			cap:AdjustWidthToText()
+			self.cap[i] = cap
+			self.val[i] = xml:InitTextWnd("stat_value", self)
+		end
 	end
 	self.cap_deaths = xml:InitTextWnd("stat_caption", self)
 	self.val_deaths = xml:InitTextWnd("stat_value", self)
@@ -254,8 +257,8 @@ end
 ------------------------------------------------------------------------------------------------------------------
 -- Refresh
 ------------------------------------------------------------------------------------------------------------------
--- caption + value of an extra bottom bar entry (deaths, times brought back) at p, hidden when p is nil
-local function place_extra(cap, val, p)
+-- Place a caption and value, or hide both when the statistic has no position.
+local function place_stat(cap, val, p)
 	cap:Show(p ~= nil)
 	val:Show(p ~= nil)
 	if p then
@@ -268,28 +271,21 @@ end
 -- rev: Revival System installed; no_ach: achievements hidden (immersive mode, MCM)
 function socpda_stats_tab:LayoutStats(show_deaths, imm, rev, no_ach)
 	local pos = {}
+	show_deaths = show_deaths and not imm
+	rev = imm and rev or false
 	local n = 0
 	for j = 1, #UPPER do
 		local i = UPPER[j]
-		if not (imm and IMM_HIDDEN[i]) then
+		if i == "deaths" and not show_deaths then
+			-- Keep the normal-mode grid positions when the Deaths cell is hidden.
+			if not imm then n = n + 1 end
+		elseif not (imm and IMM_HIDDEN[i]) then
 			pos[i] = cell(n % 4, floor(n / 4))
 			n = n + 1
 		end
 	end
-	show_deaths = show_deaths and not imm
-	rev = imm and rev or false
-	local shown = { [16] = not no_ach, [17] = true, [15] = true, deaths = show_deaths, rev = rev }
-	-- deaths / times brought back take a free cell of the upper table (immersive mode: boxes smashed is hidden)
-	-- and leave the bottom bar; with all 16 cells used (normal mode) they stay in the bottom bar
-	local extra = { "deaths", "rev" }
-	for j = 1, #extra do
-		local k = extra[j]
-		if shown[k] and n < #UPPER then
-			pos[k] = cell(n % 4, floor(n / 4))
-			n = n + 1
-			shown[k] = false
-		end
-	end
+	if rev then pos.rev = cell(n % 4, floor(n / 4)) end
+	local shown = { [16] = not no_ach, [17] = true, [15] = true }
 	local list = {}
 	for j = 1, #BOTTOM_ORDER do
 		local k = BOTTOM_ORDER[j]
@@ -300,14 +296,8 @@ function socpda_stats_tab:LayoutStats(show_deaths, imm, rev, no_ach)
 		pos[list[j]] = { xs[j], BOTTOM_Y }
 	end
 	self.pos = pos
-	for i = 0, STAT_LAST do
-		local p = pos[i]
-		self.cap[i]:Show(p ~= nil)
-		self.val[i]:Show(p ~= nil)
-		if p then
-			self.cap[i]:SetWndPos(vector2():set(p[1], p[2]))
-			self.val[i]:SetWndPos(vector2():set(p[1] + self.cap[i]:GetWidth() + 5, p[2]))
-		end
+	for i, cap in pairs(self.cap) do
+		place_stat(cap, self.val[i], pos[i])
 	end
 	for kind, btn in pairs(self.btn_det) do
 		local p = pos[DETAIL[kind].stat]
@@ -316,8 +306,8 @@ function socpda_stats_tab:LayoutStats(show_deaths, imm, rev, no_ach)
 			btn:SetWndPos(vector2():set(p[1] + BTN_DX, p[2] + BTN_DY))
 		end
 	end
-	place_extra(self.cap_deaths, self.val_deaths, pos.deaths)
-	place_extra(self.cap_rev, self.val_rev, pos.rev)
+	place_stat(self.cap_deaths, self.val_deaths, pos.deaths)
+	place_stat(self.cap_rev, self.val_rev, pos.rev)
 	self.deaths_shown = show_deaths
 	self.rev_shown = rev
 	self.imm = imm
@@ -352,6 +342,8 @@ function socpda_stats_tab:RefreshStats()
 			local s
 			if i == DETAIL.art.stat then
 				s = socpda_core.artefacts_since_install()
+			elseif i == DETAIL.storms.stat then
+				s = socpda_core.storms_survived()
 			elseif imm and (i == 3 or i == 4) then
 				s = socpda_core.confirmed_kills(i == 3 and "mon" or "npc")
 			end
@@ -663,9 +655,19 @@ function socpda_stats_tab:FillDetail()
 	if not d then return end
 	local rows = socpda_core.get_rows(kind)
 	-- skip the rebuild when nothing changed since the last fill (a toggle clears det_sig)
-	local total = 0
-	for i = 1, #rows do total = total + (rows[i].count or 0) end
-	local sig = kind .. #rows .. ":" .. total
+	local parts = { kind }
+	for i = 1, #rows do
+		local row = rows[i]
+		parts[#parts+1] = row.text
+		parts[#parts+1] = row.value or tostring(row.count or "")
+		if row.ranks then
+			for j = 1, #row.ranks do
+				parts[#parts+1] = row.ranks[j].text
+				parts[#parts+1] = tostring(row.ranks[j].count)
+			end
+		end
+	end
+	local sig = table.concat(parts, "\0")
 	if sig == self.det_sig then return end
 	self.det_sig = sig
 

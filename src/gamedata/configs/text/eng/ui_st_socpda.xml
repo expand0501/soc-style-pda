@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.0.9 by Expand -->
+<!-- SoC style PDA statistic window 1.1.0 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>SoC style PDA statistic window</text>
@@ -72,6 +72,75 @@
 	</string>
 	<string id="st_socpda_revived_hint">
 		<text>Times you were brought back after being knocked out (Revival System). Carried to a base: %s, to another safe place: %s, came to where you fell: %s.</text>
+	</string>
+	<string id="st_socpda_storms_survived">
+		<text>Storms Survived:</text>
+	</string>
+	<string id="st_socpda_detail_storms">
+		<text>Emissions and psi-storms survived</text>
+	</string>
+	<string id="st_socpda_sum_emissions">
+		<text>Emissions survived</text>
+	</string>
+	<string id="st_socpda_sum_psi_storms">
+		<text>Psi-storms survived</text>
+	</string>
+	<string id="st_socpda_detail_deaths">
+		<text>Deaths and survival</text>
+	</string>
+	<string id="st_socpda_sec_death_locations">
+		<text>Deaths by location</text>
+	</string>
+	<string id="st_socpda_sec_death_causes">
+		<text>Deaths by cause</text>
+	</string>
+	<string id="st_socpda_sec_death_outcomes">
+		<text>Other outcomes</text>
+	</string>
+	<string id="st_socpda_no_death_details">
+		<text>No death details recorded yet.</text>
+	</string>
+	<string id="st_socpda_legacy_deaths">
+		<text>Deaths without a breakdown</text>
+	</string>
+	<string id="st_socpda_seraphim_saves">
+		<text>Saved by Seraphim</text>
+	</string>
+	<string id="st_socpda_zombifications">
+		<text>Zombifications</text>
+	</string>
+	<string id="st_socpda_zombie_emission">
+		<text>During an emission</text>
+	</string>
+	<string id="st_socpda_zombie_psi_storm">
+		<text>During a psi-storm</text>
+	</string>
+	<string id="st_socpda_zombie_both_events">
+		<text>During overlapping storms</text>
+	</string>
+	<string id="st_socpda_zombie_other">
+		<text>Outside an emission or psi-storm</text>
+	</string>
+	<string id="st_socpda_sum_revivals">
+		<text>Revivals</text>
+	</string>
+	<string id="st_socpda_sum_rescues">
+		<text>Rescues to safety</text>
+	</string>
+	<string id="st_socpda_outcome_emission">
+		<text>Emission</text>
+	</string>
+	<string id="st_socpda_outcome_psi_storm">
+		<text>Psi-storm</text>
+	</string>
+	<string id="st_socpda_outcome_both_events">
+		<text>Overlapping emission and psi-storm</text>
+	</string>
+	<string id="st_socpda_outcome_gunfire">
+		<text>Gunfire</text>
+	</string>
+	<string id="st_socpda_outcome_other">
+		<text>Unknown cause</text>
 	</string>
 	<string id="st_socpda_deaths">
 		<text>Deaths:</text>

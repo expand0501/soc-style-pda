@@ -1,5 +1,9 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.1.1 (2026-12-05): renames the combined weather counter to Emissions Survived. Moves Levels Visited into
+  Level Changes, Achievements into its panel, and Unlocked Articles into Artefacts Detected. Expands the lower
+  panels in both modes.
+
 - 1.1.0 (2026-12-05): combines survived emissions and psi-storms into one grid entry. Deaths moves into the grid
   with location and cause breakdowns, Seraphim saves, Psy Stress Remake zombifications by active storm, and
   optional Revival System outcomes. Earlier death totals carry over without a breakdown.

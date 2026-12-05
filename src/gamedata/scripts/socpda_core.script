@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.1.0 by Expand
+	SoC style PDA statistic window 1.1.1 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -1188,6 +1188,10 @@ local ROWS = {
 	end,
 	art = function(rows)
 		add_summary(rows, "st_socpda_sum_art_found", artefacts_since_install())
+		local get_stat = pda and pda.get_stat
+		if type(get_stat) == "function" then
+			add_summary(rows, "st_socpda_sum_unlocked_articles", get_stat(15), tostring)
+		end
 		add_section(rows, "st_socpda_sec_kind")
 		count_rows(rows, data.art, item_name, true)
 		add_before(rows, data.base_art, nil, "st_socpda_art_before_install")

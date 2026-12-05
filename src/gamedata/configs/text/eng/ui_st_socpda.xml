@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.1.0 by Expand -->
+<!-- SoC style PDA statistic window 1.1.1 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>SoC style PDA statistic window</text>
@@ -73,8 +73,8 @@
 	<string id="st_socpda_revived_hint">
 		<text>Times you were brought back after being knocked out (Revival System). Carried to a base: %s, to another safe place: %s, came to where you fell: %s.</text>
 	</string>
-	<string id="st_socpda_storms_survived">
-		<text>Storms Survived:</text>
+	<string id="st_socpda_sum_unlocked_articles">
+		<text>Unlocked articles</text>
 	</string>
 	<string id="st_socpda_detail_storms">
 		<text>Emissions and psi-storms survived</text>

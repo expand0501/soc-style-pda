@@ -298,3 +298,10 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   survival counts advance. Test base GAMMA with the optional integrations absent.
 - Force Psy Stress Remake zombification during each weather event and outside one. Verify the relevant row advances
   once, the death count stays unchanged, and reloading a zombified save does not count its faction restoration.
+
+## Statistics panels (1.1.1)
+
+- Emissions Survived keeps the combined weather total. Levels Visited is the second line in Level Changes.
+  Achievements shows its count inside its own panel. Artefact details show the original Unlocked Articles
+  guide-wide counter. Both modes use the taller panels and preserve the centered ranks when achievements
+  are hidden and no detail is open.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.1.0 by Expand -->
+<!-- SoC style PDA statistic window 1.1.1 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>Окно статистики ПДА в стиле ТЧ</text>
@@ -73,8 +73,8 @@
 	<string id="st_socpda_revived_hint">
 		<text>Сколько раз вас возвращали к жизни после потери сознания (Revival System). Отнесли на базу: %s, в другое безопасное место: %s, очнулись там, где упали: %s.</text>
 	</string>
-	<string id="st_socpda_storms_survived">
-		<text>Пережито бурь:</text>
+	<string id="st_socpda_sum_unlocked_articles">
+		<text>Открыто статей</text>
 	</string>
 	<string id="st_socpda_detail_storms">
 		<text>Пережитые выбросы и пси-бури</text>

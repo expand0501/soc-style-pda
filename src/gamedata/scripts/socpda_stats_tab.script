@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.1.0 by Expand
+	SoC style PDA statistic window 1.1.1 by Expand
 	Own "Statistics" PDA tab (replaces the engine's CUIRankingWnd while MCM "socpda/socpda_stats/stats_tab" is on).
 
 	How it is shown
@@ -33,10 +33,6 @@ end
 local UPPER = { 0, 1, "deaths", 18, 3, 8, 5, 12, 4, 2, 10, 13, 9, 6, 11, 14 }
 -- immersive mode: boxes smashed is hidden (nothing in the Zone could record it); the other upper cells move up
 local IMM_HIDDEN = { [5] = true }
--- Bottom bar entries are spread out according to how many are shown.
-local BOTTOM_ORDER = { 16, 17, 15 }
-local BOTTOM_XS = { [2] = { 237, 422 }, [3] = { 177, 356, 540 } }
-local BOTTOM_Y = 264
 -- immersive mode without the achievements panel (MCM): the rankings panel moves to the middle of the lower area
 -- while no detail list is open (lists open in the achievements panel's place, left)
 local RANK_DX = -208
@@ -44,17 +40,15 @@ local RANK_DX = -208
 local STAT_SOURCE = {
 	[0] = "clock", [1] = "broadcast", [18] = "wallet", [3] = "kills_mon", [8] = "data",
 	[12] = "gps", [4] = "kills_npc", [2] = "contracts", [10] = "detector", [13] = "own", [9] = "own",
-	[6] = "stash", [11] = "own", [14] = "own", [15] = "guide", [17] = "gps",
+	[6] = "stash", [11] = "own", [14] = "own",
 }
 -- arrow button (btn_details, 18 x 22) relative to its statistic's text
 local BTN_DX, BTN_DY = -23, -3
 -- the 3D / 2D PDA screen ends right of the background (x 792): hints must not go past it
 local HINT_RIGHT = 790
 local OPEN_COLOR = GetARGB(255, 255, 175, 70)   -- arrow of the open list
-local STAT_LAST = 18
 local function stat_caption_id(i)
 	if i == 18 then return "pda_stat_money" end
-	if i == 1 then return "st_socpda_storms_survived" end
 	return "pda_stat_" .. (i + 1)
 end
 
@@ -128,8 +122,8 @@ function socpda_stats_tab:InitControls()
 
 	-- statistics
 	self.cap, self.val = {}, {}
-	for i = 0, STAT_LAST do
-		if i ~= 7 then   -- psi-storms share the storms cell with emissions
+	for _, i in ipairs(UPPER) do
+		if type(i) == "number" then
 			local cap = xml:InitTextWnd("stat_caption", self)
 			cap:SetTextST(stat_caption_id(i))
 			cap:AdjustWidthToText()
@@ -137,6 +131,7 @@ function socpda_stats_tab:InitControls()
 			self.val[i] = xml:InitTextWnd("stat_value", self)
 		end
 	end
+	self.levels_visited = xml:InitTextWnd("stat_secondary", self)
 	self.cap_deaths = xml:InitTextWnd("stat_caption", self)
 	self.val_deaths = xml:InitTextWnd("stat_value", self)
 	self.cap_deaths:SetTextST("st_socpda_deaths")
@@ -169,6 +164,8 @@ function socpda_stats_tab:InitControls()
 
 	-- achievements
 	self.ach_bg = xml:InitFrame("achievements_background", self)
+	self.ach_caption = xml:InitTextWnd("achievements_caption", self)
+	self.ach_line = xml:InitFrameLine("achievements_line", self)
 	self.ach_list = xml:InitScrollView("achievements_wnd", self)
 	self.ach = {}
 	local sec = "achievements"
@@ -267,7 +264,7 @@ local function place_stat(cap, val, p)
 	end
 end
 
--- Places statistics, arrow buttons, the bottom bar and the lower panels for the normal or the immersive layout.
+-- Places statistics, arrow buttons and the lower panels for the normal or the immersive layout.
 -- rev: Revival System installed; no_ach: achievements hidden (immersive mode, MCM)
 function socpda_stats_tab:LayoutStats(show_deaths, imm, rev, no_ach)
 	local pos = {}
@@ -285,20 +282,14 @@ function socpda_stats_tab:LayoutStats(show_deaths, imm, rev, no_ach)
 		end
 	end
 	if rev then pos.rev = cell(n % 4, floor(n / 4)) end
-	local shown = { [16] = not no_ach, [17] = true, [15] = true }
-	local list = {}
-	for j = 1, #BOTTOM_ORDER do
-		local k = BOTTOM_ORDER[j]
-		if shown[k] then list[#list+1] = k end
-	end
-	local xs = BOTTOM_XS[#list]
-	for j = 1, #list do
-		pos[list[j]] = { xs[j], BOTTOM_Y }
-	end
 	self.pos = pos
 	for i, cap in pairs(self.cap) do
 		place_stat(cap, self.val[i], pos[i])
 	end
+	-- The two lines share a cell. Keep the arrow centered on the full row.
+	local lvl = pos[DETAIL.lvl.stat]
+	place_stat(self.cap[DETAIL.lvl.stat], self.val[DETAIL.lvl.stat], { lvl[1], lvl[2] - 6 })
+	self.levels_visited:SetWndPos(vector2():set(lvl[1], lvl[2] + 11))
 	for kind, btn in pairs(self.btn_det) do
 		local p = pos[DETAIL[kind].stat]
 		btn:Show(p ~= nil)
@@ -337,7 +328,7 @@ function socpda_stats_tab:RefreshStats()
 		end
 	end
 	local get_stat = pda and pda.get_stat
-	for i = 0, STAT_LAST do
+	for i, value in pairs(self.val) do
 		if self.pos[i] then
 			local s
 			if i == DETAIL.art.stat then
@@ -350,9 +341,10 @@ function socpda_stats_tab:RefreshStats()
 			if s == nil then
 				s = type(get_stat) == "function" and get_stat(i) or ""
 			end
-			self.val[i]:SetText(tostring(s or ""))
+			value:SetText(tostring(s or ""))
 		end
 	end
+	self.levels_visited:SetText(game.translate_string("pda_stat_18") .. " " .. tostring(call("pda", "get_stat", 17) or ""))
 	if self.deaths_shown then
 		self.val_deaths:SetText(tostring(socpda_core.get_deaths()))
 	end
@@ -366,6 +358,7 @@ end
 
 function socpda_stats_tab:RefreshAchievements()
 	if self.no_ach then return end   -- hidden (immersive mode, MCM)
+	self.ach_caption:SetText(game.translate_string("pda_stat_17") .. " " .. tostring(call("pda", "get_stat", 16) or ""))
 	local changed = false
 	for i = 1, #self.ach do
 		local a = self.ach[i]
@@ -517,7 +510,8 @@ end
 -- in self.hint_stat
 function socpda_stats_tab:StatUnderCursor()
 	for i in pairs(STAT_SOURCE) do
-		if self.pos[i] and (self.cap[i]:IsCursorOverWindow() or self.val[i]:IsCursorOverWindow()) then
+		if self.pos[i] and (self.cap[i]:IsCursorOverWindow() or self.val[i]:IsCursorOverWindow()
+			or (i == DETAIL.lvl.stat and self.levels_visited:IsCursorOverWindow())) then
 			self.hint_stat = i
 			return true
 		end
@@ -578,8 +572,11 @@ function socpda_stats_tab:ShowDetailWidgets(on)
 	self.det_caption:Show(on)
 	self.det_line:Show(on)
 	self.det_list:Show(on)
-	self.ach_bg:Show(not (on or self.no_ach))
-	self.ach_list:Show(not (on or self.no_ach))
+	local show_achievements = not (on or self.no_ach)
+	self.ach_bg:Show(show_achievements)
+	self.ach_caption:Show(show_achievements)
+	self.ach_line:Show(show_achievements)
+	self.ach_list:Show(show_achievements)
 	-- rankings stay on the right; without the achievements panel they sit in the middle while no list is open
 	local dx = (self.no_ach and not on) and RANK_DX or 0
 	if dx ~= self.rank_dx then

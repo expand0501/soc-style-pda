@@ -46,10 +46,6 @@
 		<text align="l" font="letterica18" r="170" g="170" b="170"/>
 	</stat_value>
 
-	<stat_secondary x="0" y="0" width="145" height="15">
-		<text align="l" font="letterica16" r="170" g="170" b="170"/>
-	</stat_secondary>
-
 	<!-- opens the detailed statistic list -->
 	<btn_details x="0" y="0" width="18" height="22" stretch="1">
 		<texture>ui_inGame2_pda_Filtr_arrow_right</texture>

@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.1.1 by Expand
+	SoC style PDA statistic window 1.1.2 by Expand
 	Own "Statistics" PDA tab (replaces the engine's CUIRankingWnd while MCM "socpda/socpda_stats/stats_tab" is on).
 
 	How it is shown
@@ -131,7 +131,6 @@ function socpda_stats_tab:InitControls()
 			self.val[i] = xml:InitTextWnd("stat_value", self)
 		end
 	end
-	self.levels_visited = xml:InitTextWnd("stat_secondary", self)
 	self.cap_deaths = xml:InitTextWnd("stat_caption", self)
 	self.val_deaths = xml:InitTextWnd("stat_value", self)
 	self.cap_deaths:SetTextST("st_socpda_deaths")
@@ -286,10 +285,6 @@ function socpda_stats_tab:LayoutStats(show_deaths, imm, rev, no_ach)
 	for i, cap in pairs(self.cap) do
 		place_stat(cap, self.val[i], pos[i])
 	end
-	-- The two lines share a cell. Keep the arrow centered on the full row.
-	local lvl = pos[DETAIL.lvl.stat]
-	place_stat(self.cap[DETAIL.lvl.stat], self.val[DETAIL.lvl.stat], { lvl[1], lvl[2] - 6 })
-	self.levels_visited:SetWndPos(vector2():set(lvl[1], lvl[2] + 11))
 	for kind, btn in pairs(self.btn_det) do
 		local p = pos[DETAIL[kind].stat]
 		btn:Show(p ~= nil)
@@ -344,7 +339,6 @@ function socpda_stats_tab:RefreshStats()
 			value:SetText(tostring(s or ""))
 		end
 	end
-	self.levels_visited:SetText(game.translate_string("pda_stat_18") .. " " .. tostring(call("pda", "get_stat", 17) or ""))
 	if self.deaths_shown then
 		self.val_deaths:SetText(tostring(socpda_core.get_deaths()))
 	end
@@ -510,8 +504,7 @@ end
 -- in self.hint_stat
 function socpda_stats_tab:StatUnderCursor()
 	for i in pairs(STAT_SOURCE) do
-		if self.pos[i] and (self.cap[i]:IsCursorOverWindow() or self.val[i]:IsCursorOverWindow()
-			or (i == DETAIL.lvl.stat and self.levels_visited:IsCursorOverWindow())) then
+		if self.pos[i] and (self.cap[i]:IsCursorOverWindow() or self.val[i]:IsCursorOverWindow()) then
 			self.hint_stat = i
 			return true
 		end

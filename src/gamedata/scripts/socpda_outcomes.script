@@ -1,4 +1,4 @@
--- SoC style PDA statistic window 1.1.1 by Expand
+-- SoC style PDA statistic window 1.1.2 by Expand
 -- Player outcomes that must survive reloading an older save.
 
 local LEGACY_FILE = "socpda_deaths.ltx"

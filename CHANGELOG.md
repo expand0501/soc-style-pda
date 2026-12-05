@@ -1,5 +1,8 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.1.2 (2026-12-05): moves Levels Visited to the Level Changes detail menu in both modes and excludes the
+  Fake Start staging map from the breakdown, including on existing saves.
+
 - 1.1.1 (2026-12-05): renames the combined weather counter to Emissions Survived. Moves Levels Visited into
   Level Changes, Achievements into its panel, and Unlocked Articles into Artefacts Detected. Expands the lower
   panels in both modes.

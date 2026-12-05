@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.1.1 by Expand
+SoC style PDA statistic window 1.1.2 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -82,6 +82,8 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.1.2  - moves Levels Visited into the Level Changes detail list and removes Fake Start.
+
 1.1.1  - moves the three header counters to their related panels and expands the lower panels.
 
 1.1.0  - combined storm statistics and added detailed deaths and survival outcomes.

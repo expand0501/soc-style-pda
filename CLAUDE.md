@@ -305,3 +305,5 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   Achievements shows its count inside its own panel. Artefact details show the original Unlocked Articles
   guide-wide counter. Both modes use the taller panels and preserve the centered ranks when achievements
   are hidden and no detail is open.
+- 1.1.2: Levels Visited is now the summary row in Level Changes details in both modes. The level-visit
+  breakdown skips Fake Start and removes older entries for it when loading a save.

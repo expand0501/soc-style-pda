@@ -259,3 +259,16 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   Expect both pelt rows gone, the headline equal to the sum of genuine pickup rows, and the old baseline
   separate. Pick up a new pelt and a new artefact, then save and reload. Only the artefact changes the PDA
   count. Check a new playthrough for a zero baseline and verify the old row follows the existing MCM toggle.
+
+## 1.0.9 Fatal Error compatibility
+
+- Fatal Error 1.7.9.6 installs its PDA hook on `on_game_load`. Its `eptRanking` branch returns an error window
+  when `tab_ranking` is false and falls through to the engine when it is allowed. It skips any earlier Statistics
+  hook in both cases. The SoC hook installs on `actor_on_first_update` when Fatal Error's hook module is present.
+- In MO2 profile `v33 - going even crazier`, load the save that showed the standard Statistics tab and open an
+  equipped PDA that supports Statistics. Expect the SoC detail arrows with its existing MCM option on and the
+  engine tab with it off. Reload and reopen to check that the hook still works. With a restricted PDA, expect
+  Fatal Error's own restriction (or a hidden tab where that PDA hides it). Open Launcher and Area Map to check
+  their normal routing. A restricted PDA alone cannot verify the SoC tab.
+- In `G.A.M.M.A` or another profile with Fatal Error absent, enable this build and check Statistics with its
+  existing MCM option on and off. This exercises the original startup path. Check a looted PDA in each profile.

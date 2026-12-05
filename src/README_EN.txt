@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.0.8 by Expand
+SoC style PDA statistic window 1.0.9 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -65,6 +65,7 @@ Loading a save would undo a counter kept in the save, so deaths are kept in
 (one line per playthrough). Delete a line to reset that counter.
 
 COMPATIBILITY
+- With Fatal Error 1.7.9.6, the SoC tab is available on PDAs that support Statistics.
 - Replaces no game or GAMMA files: it hooks pda.set_active_subdialog (the Statistics
   tab) and the encyclopedia's UpdateColor / SelectArticle functions.
 - Works with the encyclopedia of GAMMA's Massive Text Overhaul and the copies in
@@ -75,6 +76,8 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.0.9  - compatibility with the Statistics tab in Fatal Error 1.7.9.6.
+
 1.0.8  - mutant pelts are excluded from PDA artefact counts, including old saves.
         The number from before installation is shown separately as unfiltered.
 

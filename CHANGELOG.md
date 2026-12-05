@@ -1,5 +1,8 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.0.9 (2026-12-05): restores the SoC Statistics tab on PDAs that support it in Fatal Error 1.7.9.6.
+  Fatal Error's PDA restrictions still apply.
+
 - 1.0.8 (2026-12-05): mutant pelts are excluded from new PDA artefact pickups and from older saved breakdowns.
   The PDA headline counts tracked artefacts, and the historical pre-install figure is shown separately as unfiltered.
 

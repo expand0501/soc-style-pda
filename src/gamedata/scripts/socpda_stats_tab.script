@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.0.8 by Expand
+	SoC style PDA statistic window 1.0.9 by Expand
 	Own "Statistics" PDA tab (replaces the engine's CUIRankingWnd while MCM "socpda/socpda_stats/stats_tab" is on).
 
 	How it is shown
@@ -818,6 +818,12 @@ local function actor_on_first_update()
 end
 
 function on_game_start()
-	install_patch()
+	local fatal_error = zzzzzzzzzz_pda_fatal_error_monkeypatch
+	if fatal_error and type(fatal_error.create_overrides_fatal_error_v1) == "function" then
+		-- Fatal Error installs on_game_load and handles eptRanking without forwarding it.
+		RegisterScriptCallback("actor_on_first_update", install_patch)
+	else
+		install_patch()
+	end
 	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
 end

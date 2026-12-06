@@ -327,4 +327,4 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   Check two same-name saves, legacy totals on upgrade, and death persistence across two post-migration saves.
 
 Verified on 2026-12-06: six offline LuaJIT 2.0 mock scenarios passed against the ZIP payload.
-Mod-check reported zero errors and three existing dynamic string-prefix warnings. In-game tests are pending.
+Mod-check reported zero errors and three existing dynamic string-prefix warnings. Expand confirmed in-game testing on 2026-12-06.

@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.1.2 by Expand
+SoC style PDA statistic window 1.1.3 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -54,7 +54,8 @@ SETTINGS (MCM -> SoC style PDA statistic window)
   name only known mutants, rank known only after searching the body, show
   achievements.
 - General: debug log.
-Changes apply at once. Works without MCM too (all features on).
+Works without MCM using the built-in defaults. Immersive mode and debug logging
+are off by default. Guide colors refresh the next time you open the Guide.
 
 INSTALL / REMOVE MID-GAME
 - Install: safe. Kills are counted from now on; the kills the game counted before
@@ -68,7 +69,10 @@ Deaths, Seraphim saves and zombifications survive loading older saves. New
 events are logged per playthrough in
   <Anomaly>\appdata\savedgames\socpda_outcomes.log
 Old totals in socpda_deaths.ltx still count, but have no location or cause.
-Revival System keeps its own statistics with the loaded save.
+Revival System keeps its own statistics with the loaded save. After installing
+mid-game or upgrading an old installation, save once with this version to keep
+the new outcome history when reloading. If older versions merged two campaigns
+with the same name, their previously recorded outcomes remain shared history.
 
 COMPATIBILITY
 - With Fatal Error 1.7.9.6, the SoC tab is available on PDAs that support Statistics.
@@ -82,6 +86,10 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.1.3  - fixes PDA Hacking payouts, surrender and weapon attribution, and Guide
+         color refresh. Immersive kills need a sighting or a body search. New
+         outcome records get a separate campaign ID.
+
 1.1.2  - moves Levels Visited into the Level Changes detail list and removes Fake Start.
 
 1.1.1  - moves the three header counters to their related panels and expands the lower panels.

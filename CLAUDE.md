@@ -307,3 +307,24 @@ In `mod.json`, both readme titles + history, the three script headers, both text
   are hidden and no detail is open.
 - 1.1.2: Levels Visited is now the summary row in Level Changes details in both modes. The level-visit
   breakdown skips Fake Start and removes older entries for it when loading a save.
+
+## 1.1.3 review fixes and regression checks
+
+- PDA Hacking 1.23 binds the Extract click to OnSelectCommand. A successful decrement and positive wallet delta
+  inside that command record the payout. Check a successful Extract, a decrypt-only click, then save and reload.
+- Stock surrender attribution reads the NPC argument of the scheme that increments the counter. An unknown producer
+  or a stripped stack falls back to Unknown. Check one wounded enemy, then two from different factions with the
+  scheme enabled. LSZ AI Tweaks disables the scheme in v34 - fatal error mod setup and G.A.M.M.A.
+- Immediate kill confirmation requires engine visibility and the existing MCM distance. Check a visible kill and
+  an occluded kill within range. Search the latter's body and check for exactly one confirmation and rank reveal.
+- A recent hit with an engine weapon ID identifies the weapon. Hit tracking uses the engine callback after damage
+  calculations and is cleared on load, level exit, death of the target and server unregistration. Check a rifle kill
+  and a grenade kill after switching to the rifle. Missing hit evidence uses No weapon / other.
+- Guide options and the reset button refresh existing colors on reopen. Check both color options and the reset
+  action in an already opened Guide in Sleeping Ironman and Massive Text Overhaul.
+- Save data v8 stores an optional historical ID. Saves without an ID receive a fresh one. Older name-based IDs
+  contribute historical journal entries only. Save once to persist the replacement ID in a migrated playthrough.
+  Check two same-name saves, legacy totals on upgrade, and death persistence across two post-migration saves.
+
+Verified on 2026-12-06: six offline LuaJIT 2.0 mock scenarios passed against the ZIP payload.
+Mod-check reported zero errors and three existing dynamic string-prefix warnings. In-game tests are pending.

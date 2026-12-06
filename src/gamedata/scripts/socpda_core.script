@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.1.2 by Expand
+	SoC style PDA statistic window 1.1.3 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -12,14 +12,14 @@
 	- Per playthrough, in the save (save_state / load_state, key "socpda"): kills per mutant kind and per
 	  faction|rank, read encyclopedia articles, the vanilla kill totals at install time, the playthrough id.
 	- Player outcomes that survive reloads are stored by socpda_outcomes.
-	- Playthrough id: random on a new game; for a save made before this mod was installed, derived from the
-	  actor's name and the game's start time, so loading that save again after a death finds the same counter.
+	- Playthrough id: assigned on first use and persisted in the next save. Older name-based ids are read for
+	  their history only. New outcomes in those campaigns use a new id.
 --]]
 
 local TAG      = "[SoCPDA]"
 local MCM_ID   = "socpda"
 local DATA_KEY = "socpda"
-local DATA_VER = 7
+local DATA_VER = 8
 local STARTUP_LEVEL = "fake_start"
 
 local type, pairs, ipairs, tostring, tonumber, printf = type, pairs, ipairs, tostring, tonumber, printf
@@ -59,7 +59,7 @@ local function load_settings()
 	for k, def in pairs(DEFAULTS) do
 		local v = ui_mcm and ui_mcm.get(MCM_ID .. "/" .. OPT_PAGE[k] .. "/" .. k)
 		if v == nil then v = def end
-		cfg[k] = v
+		cfg[k] = k == "confirm_dist" and (tonumber(v) or def) or v
 	end
 end
 
@@ -152,6 +152,10 @@ local function clean_data(d)
 	if type(d) ~= "table" then return nil end
 	local out = new_data()
 	out.pid = type(d.pid) == "string" and d.pid ~= "" and d.pid or nil
+	out.legacy_pid = type(d.legacy_pid) == "string" and d.legacy_pid or nil
+	if out.pid and out.pid:match("^h%x%x%x%x%x%x%x%x$") then
+		out.legacy_pid, out.pid = out.pid, nil
+	end
 	for i = 1, #COUNTERS do
 		out[COUNTERS[i]] = clean_counts(d[COUNTERS[i]])
 	end
@@ -193,17 +197,6 @@ local function clean_data(d)
 end
 
 ------------------------------------------------------------------------------------------------------------------
--- Playthrough identity
--- djb2 string hash -> 8 hex digits
-local function hash_str(s)
-	local h = 5381
-	for i = 1, #s do
-		h = (h * 33 + s:byte(i)) % 4294967296
-	end
-	return string.format("%08x", h)
-end
-
-------------------------------------------------------------------------------------------------------------------
 -- Revival System (optional mod, 1.1.0+): totals from aaa_revival_system.revivals() (kept in its own save data),
 -- details from its "revival_system_on_revived" event
 ------------------------------------------------------------------------------------------------------------------
@@ -242,17 +235,9 @@ local function on_revived(info)
 	dbg("revived: %s, %s, %s", tostring(info.cause), tostring(info.savior_name), tostring(lvl))
 end
 
-local function make_pid(new_game)
-	if new_game then
-		local t = (os and os.time and os.time()) or 0
-		return string.format("n%x%06x", t, random(0, 0xFFFFFF))
-	end
-	-- existing playthrough without our data: stable id from things that never change in it
-	local actor = db.actor
-	local name = actor and actor:character_name() or ""
-	local st = level.get_start_time and level.get_start_time()
-	local start = st and (st:dateToString(game.CTime.DateToDay) .. " " .. st:timeToString(game.CTime.TimeToMilisecs)) or ""
-	return "h" .. hash_str(name .. "|" .. start)
+local function make_pid()
+	local t = (os and os.time and os.time()) or 0
+	return string.format("n%x%08x%06x%06x", t, time_global(), random(0, 0xFFFFFF), random(0, 0xFFFFFF))
 end
 
 function get_deaths()
@@ -330,10 +315,41 @@ local function monster_key(obj)
 	return key
 end
 
--- weapon the actor holds when the kill is registered (grenades/explosions: whatever is in the hands then)
-local function weapon_key(actor)
-	local itm = actor:active_item()
-	return itm and itm:section() or "none"
+-- A recent applied hit can identify the weapon that actually did the damage.
+-- Engine builds without hit.weapon_id use the existing "No weapon / other" row.
+local WEAPON_HIT_MS = 1000
+local weapon_hits = {}
+
+local function on_hit_after_calcs(s_hit, target)
+	if not (data and target and s_hit and (s_hit.power or 0) > 0) then return end
+	local source = s_hit.draftsman
+	if not (source and source:id() == AC_ID) then
+		if next(weapon_hits) then weapon_hits[target:id()] = nil end
+		return
+	end
+
+	local id = target:id()
+	if id == AC_ID then return end
+	weapon_hits[id] = nil
+	local weapon_id = s_hit.weapon_id
+	if not (weapon_id and weapon_id > 0 and weapon_id < 65535) then return end
+	local weapon = level.object_by_id(weapon_id)
+	if weapon and (IsWeapon(weapon) or IsGrenade(weapon)) then
+		weapon_hits[id] = { weapon = weapon:section(), time = time_global() }
+	end
+end
+
+local function consume_kill_weapon(victim)
+	local id = victim:id()
+	local record = weapon_hits[id]
+	weapon_hits[id] = nil
+	if not record then return "none" end
+	local age = time_global() - record.time
+	return age >= 0 and age <= WEAPON_HIT_MS and record.weapon or "none"
+end
+
+local function has_hit_weapon_id()
+	return type(hit().weapon_id) == "number"
 end
 
 ------------------------------------------------------------------------------------------------------------------
@@ -454,32 +470,34 @@ local function patch_trade()
 	trade_patched = true
 end
 
--- PDA Hacking (optional mod, z_pda_hacking): its "Extract" command pays inside ui_pda_npc_tab.pda_npc_tab:Update
--- (give_money + extracts_remaining - 1) and sends no event. Update is wrapped: when extracts_remaining went down in
--- the call, the wallet difference is the payout. Per frame only while the NPC PDA tab is open: one field read and
--- one money() call (Expand's OK, 2026-12-04).
+-- PDA Hacking binds this method to its Extract command when it builds the command list.
 local hack_patched = false
 
 local function patch_pda_hack()
 	if hack_patched or not z_pda_hacking then return end
 	local cls = ui_pda_npc_tab and ui_pda_npc_tab.pda_npc_tab
-	local orig = cls and cls.Update
+	local orig = cls and cls.OnSelectCommand
 	if type(orig) ~= "function" then
-		printf("%s PDA Hacking found but pda_npc_tab:Update is missing: PDA hacking money is not counted", TAG)
+		printf("%s PDA Hacking command handler missing: PDA hacking money is not counted", TAG)
 		return
 	end
-	cls.Update = function(self, ...)
-		local n, actor = self.extracts_remaining, db.actor
-		if not (n and actor and data) then return orig(self, ...) end
-		local m0 = actor:money()
-		orig(self, ...)
-		if self.extracts_remaining ~= n then
-			local d = actor:money() - m0
-			if d > 0 then
-				inc_by(data.money, "hacked", d)
-				dbg("PDA hacking money %s", d)
+	local function finish_extract(self, remaining, session, actor, before, ...)
+		if data == session and db.actor == actor and self.extracts_remaining == remaining - 1 then
+			local amount = actor:money() - before
+			if amount > 0 then
+				inc_by(session.money, "hacked", amount)
+				dbg("PDA hacking money %s", amount)
 			end
 		end
+		return ...
+	end
+	cls.OnSelectCommand = function(self, ...)
+		local session, actor = data, db.actor
+		local list, remaining = self.command_list, self.extracts_remaining
+		if not (session and actor and list and type(remaining) == "number") then return orig(self, ...) end
+		local command = list:GetSelectedItem()
+		if not (command and command.name == "Extract") then return orig(self, ...) end
+		return finish_extract(self, remaining, session, actor, actor:money(), orig(self, ...))
 	end
 	hack_patched = true
 end
@@ -533,9 +551,12 @@ local function actor_on_item_before_pickup(item)
 	if IsItem("money", section) then ground_items[item:id()] = section end
 end
 
-local function on_item_unregister(item)
-	local id = item and item.id
-	if id then ground_items[id] = nil end
+local function on_entity_unregister(entity)
+	local id = entity and entity.id
+	if id then
+		ground_items[id] = nil
+		weapon_hits[id] = nil
+	end
 end
 
 local function finish_item_take(session, actor, before, artefact_id, section, ...)
@@ -594,7 +615,6 @@ local function patch_item_take()
 	end
 	pickup_patched = true
 	RegisterScriptCallback("actor_on_item_before_pickup", actor_on_item_before_pickup)
-	RegisterScriptCallback("server_entity_on_unregister", on_item_unregister)
 end
 
 local function obj_community(obj)
@@ -641,34 +661,24 @@ local function speaker_community()
 	return obj_community(speaker())
 end
 
--- xrs_kill_wounded counts "enemies_surrendered" inside its npc_on_update for one wounded enemy within its max
--- distance of the actor and sets st.victim_surrender = AC_ID right after. That NPC is not passed on, so it is
--- looked up here: the closest wounded enemy within that distance not surrendered yet (rare event, online NPCs only).
-local surr_dist_sqr = nil
-
-local function surrender_victim(actor)
-	if not surr_dist_sqr then
-		local ini = ini_file("ai_tweaks\\xrs_kill_wounded.ltx")
-		local d = ini and ini:section_exist("settings") and ini:r_float_ex("settings", "actor_cause_surrender_max_dist")
-		d = (tonumber(d) or 7) + 0.5
-		surr_dist_sqr = d * d
-	end
-	local ids, storage = db.OnlineStalkers, db.storage
-	if type(ids) ~= "table" or not storage then return nil end
-	local apos = actor:position()
-	local best, best_d = nil, surr_dist_sqr
-	for i = 1, #ids do
-		local st = storage[ids[i]]
-		local npc = st and st.object
-		local vs = st and st.victim_surrender
-		if npc and vs ~= AC_ID and vs ~= 65535 and IsWounded(npc) then
-			local d = npc:position():distance_to_sqr(apos)
-			if d <= best_d and npc:relation(actor) >= game_object.enemy then
-				best, best_d = npc, d
+-- The stock surrender scheme does not include the NPC in the statistic call.
+-- Read only the known producer's arguments while that call is still on the stack.
+local function surrender_victim()
+	local get_info, get_local = debug and debug.getinfo, debug and debug.getlocal
+	if not (get_info and get_local) then return nil end
+	for depth = 3, 8 do
+		local frame = get_info(depth, "S")
+		if not frame then return nil end
+		local source = frame.source
+		if source and (source == "@xrs_kill_wounded.script" or source:match("[/\\]xrs_kill_wounded%.script$")) then
+			local npc_arg, npc = get_local(depth, 1)
+			local state_arg, state = get_local(depth, 2)
+			if npc_arg == "npc" and state_arg == "st" and type(state) == "table" and state.victim_surrender == AC_ID then
+				return npc
 			end
+			return nil
 		end
 	end
-	return best
 end
 
 local function on_statistic(name)
@@ -700,8 +710,7 @@ local function on_statistic(name)
 		local npc = speaker()
 		inc(data.wnd, npc and npc_key(npc) or "unknown|")
 	elseif name == "enemies_surrendered" then
-		local actor = db.actor
-		local npc = actor and surrender_victim(actor)
+		local npc = surrender_victim()
 		inc(data.surr, npc and npc_key(npc) or "unknown|")
 		dbg("surrendered %s", npc and npc:section() or "?")
 	end
@@ -724,31 +733,20 @@ local function patch_statistics()
 end
 
 ------------------------------------------------------------------------------------------------------------------
--- Immersive mode: a kill is confirmed when the actor saw the victim die (within confirm_dist, and the engine's
--- visibility check of the actor or the victim in front of the camera) or later searched the body. Searching a
--- stalker's body also tells his rank (the loot window shows it).
+-- Immersive mode: require positive visibility for immediate confirmation.
+-- Searching the body confirms the kill and reveals a stalker's rank.
 ------------------------------------------------------------------------------------------------------------------
-local CONE_COS = 0.6   -- victim within ~53 degrees of the view direction counts as in front of the camera
-
 local function dec(t, key)
 	local n = (t[key] or 0) - 1
 	t[key] = n > 0 and n or nil
 end
 
 local function kill_seen(actor, victim)
+	if not actor:alive() then return false end
 	local apos, vpos = actor:position(), victim:position()
 	if not (apos and vpos) then return false end
-	local d = tonumber(cfg.confirm_dist) or DEFAULTS.confirm_dist
-	if apos:distance_to_sqr(vpos) > d * d then return false end
-	-- see() logs a script error when called on a dead object (the actor can die in the same frame)
-	if actor:alive() and actor:see(victim) then return true end
-	local dev = device()
-	local cam, dir = dev and dev.cam_pos, dev and dev.cam_dir
-	if not (cam and dir) then return false end
-	local to = vector():set(vpos):sub(cam)
-	if to:magnitude() < 0.001 then return true end
-	to:normalize()
-	return dir:dotproduct(to) >= CONE_COS
+	local d = cfg.confirm_dist
+	return apos:distance_to_sqr(vpos) <= d * d and actor:see(victim)
 end
 
 local function add_pending(id, p)
@@ -798,15 +796,15 @@ local function body_searched(obj, who)
 end
 
 local function npc_on_death_callback(victim, who)
-	if not (data and victim and who) or who:id() ~= AC_ID then return end
-	local key = npc_key(victim)
-	data.npc[key] = (data.npc[key] or 0) + 1
-	local w = weapon_key(who)
-	inc(data.wnpc, w)
-	-- immersive counters
-	local seen = kill_seen(who, victim)
+	if not (data and victim) then return end
+	local w = consume_kill_weapon(victim)
+	if not who or who:id() ~= AC_ID then return end
 	local comm = obj_community(victim) or "unknown"
 	local rank = ranks.get_obj_rank_name(victim) or ""
+	local key = comm .. "|" .. rank
+	inc(data.npc, key)
+	inc(data.wnpc, w)
+	local seen = kill_seen(who, victim)
 	if seen then
 		inc(data.inpc, inpc_key(comm, rank, false))
 		inc(data.iwnpc, w)
@@ -818,11 +816,12 @@ local function npc_on_death_callback(victim, who)
 end
 
 local function monster_on_death_callback(victim, who)
-	if not (data and victim and who) or who:id() ~= AC_ID then return end
+	if not (data and victim) then return end
+	local w = consume_kill_weapon(victim)
+	if not who or who:id() ~= AC_ID then return end
 	local key = monster_key(victim)
 	if not key then return end
-	data.mon[key] = (data.mon[key] or 0) + 1
-	local w = weapon_key(who)
+	inc(data.mon, key)
 	inc(data.wmon, w)
 	local seen = kill_seen(who, victim)
 	if seen then
@@ -1365,10 +1364,10 @@ local function load_state(m_data)
 	data = clean_data(m_data and m_data[DATA_KEY])
 	artefact_total = nil
 	loaded_flag = true
-	ground_items = {}
+	ground_items, weapon_hits = {}, {}
 	fetch_session = fetch_session + 1
 	lt_level, lt_start, task_money0 = nil, nil, nil
-	loot_money0 = nil
+	loot_money0, loot_key = nil, nil
 end
 
 -- game seconds since the start of this playthrough (what the PDA shows as "Time in the Zone")
@@ -1381,7 +1380,7 @@ end
 
 local function actor_on_first_update()
 	installed_now = false
-	ground_items = {}
+	ground_items, weapon_hits = {}, {}
 	if not loaded_flag then
 		-- new game (no save was loaded): drop what a previously loaded game left in memory
 		data = nil
@@ -1396,7 +1395,7 @@ local function actor_on_first_update()
 		end
 	end
 	if not data.pid then
-		data.pid = make_pid(not loaded_flag)
+		data.pid = make_pid()
 	end
 	-- mod installed mid-game, or a counter added by an update: what the game counted so far is "before install"
 	for k, stat in pairs(BASE_STAT) do
@@ -1423,7 +1422,7 @@ local function actor_on_first_update()
 	lt_start = now
 	loaded_flag = false
 
-	socpda_outcomes.load(data.pid)
+	socpda_outcomes.load(data.pid, data.legacy_pid)
 	socpda_outcomes.install_patches()
 	dbg("playthrough %s, deaths %s, installed now %s", data.pid, get_deaths(), tostring(installed_now))
 
@@ -1441,10 +1440,10 @@ end
 local function actor_on_net_destroy()
 	socpda_outcomes.clear()
 	flush_level_time()   -- level change: in case the save ran after the actor was destroyed
-	ground_items = {}
+	ground_items, weapon_hits = {}, {}
 	fetch_session = fetch_session + 1
 	lt_level, lt_start, task_money0 = nil, nil, nil
-	loot_money0 = nil
+	loot_money0, loot_key = nil, nil
 end
 
 local function on_option_change()
@@ -1472,11 +1471,16 @@ function on_game_start()
 	patch_statistics()
 	patch_trade()
 	patch_item_take()
+	RegisterScriptCallback("server_entity_on_unregister", on_entity_unregister)
 	patch_fetch_reward()
 	patch_pda_hack()
 	-- actor_on_death is added by the modded exes' callbacks_gameobject.script; make sure it's loaded first
 	if callbacks_gameobject then
 		socpda_outcomes.register()
+		local ok, supported = pcall(has_hit_weapon_id)
+		if ok and supported and type(CBeforeHitAfterCalcs) == "function" then
+			RegisterScriptCallback("on_before_hit_after_calcs", on_hit_after_calcs)
+		end
 		RegisterScriptCallback("actor_on_task_callback", actor_on_task_callback)
 	else
 		printf("%s callbacks_gameobject.script not found: deaths and tasks are not counted", TAG)

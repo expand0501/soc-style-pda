@@ -1,5 +1,10 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.1.3 (2026-12-06): counts PDA Hacking payouts from the Extract command, attributes supported
+  surrenders to the actual NPC, and uses hit weapon IDs when available. Immersive mode confirms kills from
+  engine visibility or a body search. Guide colors refresh after changing MCM settings. Legacy outcome IDs
+  remain readable while new outcomes are recorded under a separate saved campaign ID.
+
 - 1.1.2 (2026-12-05): moves Levels Visited to the Level Changes detail menu in both modes and excludes the
   Fake Start staging map from the breakdown, including on existing saves.
 

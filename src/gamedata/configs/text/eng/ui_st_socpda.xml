@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.1.2 by Expand -->
+<!-- SoC style PDA statistic window 1.1.3 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>SoC style PDA statistic window</text>

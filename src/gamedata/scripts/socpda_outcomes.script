@@ -1,4 +1,4 @@
--- SoC style PDA statistic window 1.1.2 by Expand
+-- SoC style PDA statistic window 1.1.3 by Expand
 -- Player outcomes that must survive reloading an older save.
 
 local LEGACY_FILE = "socpda_deaths.ltx"
@@ -36,7 +36,7 @@ local function apply_event(kind, location, cause)
 	end
 end
 
-function load(playthrough)
+function load(playthrough, legacy_pid)
 	clear()
 	pid = playthrough
 	stats = { death = 0, legacy = 0, seraphim = 0, zombification = 0,
@@ -47,18 +47,26 @@ function load(playthrough)
 	journal = dir .. JOURNAL_FILE
 	local legacy = io.open(dir .. LEGACY_FILE, "r")
 	if legacy then
+		local current_count, old_count = 0, 0
 		for line in legacy:lines() do
 			local id, count = line:match("^%s*([%w_]+)%s*=%s*(%d+)")
-			if id == pid then stats.legacy = tonumber(count) end
+			if id == pid then
+				current_count = tonumber(count)
+			elseif id and id == legacy_pid then
+				old_count = tonumber(count)
+			end
 		end
 		legacy:close()
+		stats.legacy = current_count + old_count
 		stats.death = stats.legacy
 	end
 	local file = io.open(journal, "r")
 	if not file then return end
 	for line in file:lines() do
 		local id, kind, location, cause = line:match("^([%w_]+)|([%a_]+)|([%w_%-]+)|([%a_]+)|$")
-		if id == pid and EVENT[kind] then apply_event(kind, location, cause) end
+		if id and (id == pid or id == legacy_pid) and EVENT[kind] then
+			apply_event(kind, location, cause)
+		end
 	end
 	file:close()
 end

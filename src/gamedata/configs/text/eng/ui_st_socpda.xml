@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="windows-1251"?>
-<!-- SoC style PDA statistic window 1.1.4 by Expand -->
+<!-- SoC style PDA statistic window 1.1.5 by Expand -->
 <string_table>
 	<string id="ui_mcm_menu_socpda">
 		<text>SoC style PDA statistic window</text>
@@ -138,6 +138,12 @@
 	</string>
 	<string id="st_socpda_outcome_gunfire">
 		<text>Gunfire</text>
+	</string>
+	<string id="st_socpda_outcome_faction">
+		<text>Stalkers (%s)</text>
+	</string>
+	<string id="st_socpda_outcome_fire">
+		<text>Campfire</text>
 	</string>
 	<string id="st_socpda_outcome_other">
 		<text>Unknown cause</text>

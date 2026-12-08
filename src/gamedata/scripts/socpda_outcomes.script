@@ -1,4 +1,4 @@
--- SoC style PDA statistic window 1.1.4 by Expand
+-- SoC style PDA statistic window 1.1.5 by Expand
 -- Player outcomes that must survive reloading an older save.
 
 local LEGACY_FILE = "socpda_deaths.ltx"
@@ -138,8 +138,16 @@ end
 local function classify(source, damage)
 	if damage == hit.explosion then return "explosion" end
 	if source then
-		if IsStalker(source) then return "stalker" end
+		if IsStalker(source) then
+			-- "stalker_<community>"; the journal only accepts letters and underscores
+			local comm = source:character_community()
+			if type(comm) == "string" and comm:match("^[%a_]+$") then return "stalker_" .. comm end
+			return "stalker"
+		end
 		if IsMonster(source) then return "mutant" end
+		-- campfires are of an anomaly class (IsAnomaly), but get their own cause
+		local campfire = clsid.zone_campfire
+		if campfire and source:clsid() == campfire then return "fire" end
 		if IsAnomaly(source) then return "anomaly" end
 	end
 	if damage == hit.telepatic then return weather_cause() or "psy" end

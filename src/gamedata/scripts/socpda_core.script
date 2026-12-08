@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.1.4 by Expand
+	SoC style PDA statistic window 1.1.5 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -1148,7 +1148,12 @@ local function revival_rows(rows, t)
 	end
 end
 
+-- "stalker_<community>" (1.1.5+): killed by a stalker of that faction; plain "stalker" in older records
 local function death_cause_name(key)
+	local comm = key:match("^stalker_([%a_]+)$")
+	if comm then
+		return string.format(game.translate_string("st_socpda_outcome_faction"), faction_name(comm))
+	end
 	return translated("st_socpda_outcome_" .. key) or rev_cause_name(key)
 end
 

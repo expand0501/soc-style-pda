@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.1.4 by Expand
+SoC style PDA statistic window 1.1.5 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -86,6 +86,7 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.1.5  - human killers listed by faction; campfire deaths get their own cause.
 1.1.4  - death causes work with GAMMA's damage balancer (mutants, anomalies,
          campfires, psy no longer Unknown). Revival knockdowns keep their cause.
          Deaths before 1.1.0 get their own row.

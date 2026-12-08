@@ -121,3 +121,5 @@ Stopped runs, none from this mod (verified in the logs):
 Not covered: a real death through GAMMA's damage balancer (the death handlers were called directly), campfire cause,
 level change, trade / task / found / hacked money, surrender, wounded helped, Revival System, mid-game install,
 profile `G.A.M.M.A`, looks of the tab (no usable screenshots).
+
+Expand confirmed in-game testing of 1.1.5 on 2026-12-09.

@@ -106,3 +106,18 @@ In `mod.json`, both readme titles + history, the three script headers, both text
 
 Verified on 2026-12-06: six offline LuaJIT 2.0 mock scenarios passed against the ZIP payload.
 Mod-check reported zero errors and three existing dynamic string-prefix warnings. Expand confirmed in-game testing on 2026-12-06.
+
+## 1.1.5 first autotest run (2026-12-09)
+
+Suite `socpda` (new). Profile `Claude Test`, save `test_cordon`, `-Isolated`, `Anomaly QUARK`, live link, Russian
+game text. 9 PASS, 0 FAIL, 0 UNCLEAR: `basics`, `kills`, `immersive`, `counters`, `deaths` (run 20261209-001746),
+`saveload`, `guide`, `no_mcm` (20261209-002127), `tab` (20261209-002442). No Lua errors from the mod.
+
+Stopped runs, none from this mod (verified in the logs):
+- 001054: `claude_test` does not match the current spawn.
+- 001530: Drop Condition Overhaul files were being edited during the launch (`lcc_always` nil).
+- 001746 after `deaths`: Hardcore Saves refused the scripted save, so a stale save was loaded (runner fixed).
+
+Not covered: a real death through GAMMA's damage balancer (the death handlers were called directly), campfire cause,
+level change, trade / task / found / hacked money, surrender, wounded helped, Revival System, mid-game install,
+profile `G.A.M.M.A`, looks of the tab (no usable screenshots).

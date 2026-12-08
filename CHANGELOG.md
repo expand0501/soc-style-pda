@@ -2,6 +2,7 @@
 
 - 1.1.5 (2026-12-09): deaths by people are listed per faction of the killer (for example Stalkers (Military)).
   Campfire deaths have their own cause instead of Anomalies. Deaths recorded by earlier versions keep their causes.
+  Autotest 2026-12-09 (`Claude Test`): 9 of 9 scenarios passed; real deaths and looks not covered.
 
 - 1.1.4 (2026-12-08): death causes work with GAMMA's damage balancer, which applies hits itself: mutants,
   anomalies, campfires and psy attacks no longer show as Unknown cause. A Revival System knockdown keeps its cause

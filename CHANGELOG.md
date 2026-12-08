@@ -1,5 +1,10 @@
 # Changelog - SoC style PDA statistic window by Expand
 
+- 1.1.4 (2026-12-08): death causes work with GAMMA's damage balancer, which applies hits itself: mutants,
+  anomalies, campfires and psy attacks no longer show as Unknown cause. A Revival System knockdown keeps its cause
+  across a carry to another level. Deaths from before 1.1.0 show as their own row in the location and cause lists.
+  A failure while working out the cause can no longer stop other mods' death handlers.
+
 - 1.1.3 (2026-12-06): counts PDA Hacking payouts from the Extract command, attributes supported
   surrenders to the actual NPC, and uses hit weapon IDs when available. Immersive mode confirms kills from
   engine visibility or a body search. Guide colors refresh after changing MCM settings. Legacy outcome IDs

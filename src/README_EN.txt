@@ -1,4 +1,4 @@
-SoC style PDA statistic window 1.1.3 by Expand
+SoC style PDA statistic window 1.1.4 by Expand
 For S.T.A.L.K.E.R. Anomaly / G.A.M.M.A.
 
 WHAT IT DOES
@@ -86,6 +86,9 @@ COMPATIBILITY
 - Needs the GAMMA modded exes (actor death callback).
 
 VERSION HISTORY
+1.1.4  - death causes work with GAMMA's damage balancer (mutants, anomalies,
+         campfires, psy no longer Unknown). Revival knockdowns keep their cause.
+         Deaths before 1.1.0 get their own row.
 1.1.3  - fixes PDA Hacking payouts, surrender and weapon attribution, and Guide
          color refresh. Immersive kills need a sighting or a body search. New
          outcome records get a separate campaign ID.

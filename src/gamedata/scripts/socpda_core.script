@@ -1,5 +1,5 @@
 --[[
-	SoC style PDA statistic window 1.1.3 by Expand
+	SoC style PDA statistic window 1.1.4 by Expand
 	Shadow of Chernobyl PDA features for Anomaly / G.A.M.M.A.:
 	- death counter of the player (survives save loading),
 	- detailed kill statistics (mutants by kind, people by faction and rank),
@@ -181,6 +181,8 @@ local function clean_data(d)
 	out.base_ltime = tonumber(d.base_ltime)   -- missing in older data (save data v5 and below): set on the first update
 	out.sleep = tonumber(d.sleep) or 0
 	out.base_rev = tonumber(d.base_rev)   -- missing before 1.0.2: set on the first update
+	-- death cause of a Revival System knockdown still running (a carry to another level saves the game)
+	out.knock = type(d.knock) == "string" and d.knock:match("^[%a_]+$") and d.knock or nil
 	-- bodies that can still confirm a kill (save data v7+)
 	out.pend_n = floor(tonumber(d.pend_n) or 0)
 	if type(d.pend) == "table" then
@@ -227,6 +229,7 @@ local function str_or(v, def)
 end
 
 local function on_revived(info)
+	socpda_outcomes.revived()
 	if not (data and type(info) == "table") then return end
 	inc_by(data.revc, str_or(info.cause, "other"), 1)
 	inc_by(data.revs, str_or(info.savior_name, "#none"), 1)
@@ -321,10 +324,11 @@ local WEAPON_HIT_MS = 1000
 local weapon_hits = {}
 
 local function on_hit_after_calcs(s_hit, target)
-	if not (data and target and s_hit and (s_hit.power or 0) > 0) then return end
+	if not (data and target and s_hit) then return end
 	local source = s_hit.draftsman
 	if not (source and source:id() == AC_ID) then
-		if next(weapon_hits) then weapon_hits[target:id()] = nil end
+		-- Some balancers apply the damage themselves and zero the hit, so only the actor's zeroed hits count.
+		if (s_hit.power or 0) > 0 and next(weapon_hits) then weapon_hits[target:id()] = nil end
 		return
 	end
 
@@ -1239,16 +1243,16 @@ local ROWS = {
 	deaths = function(rows)
 		local t = socpda_outcomes.totals()
 		if not t then return end
-		if next(t.locations) then
+		-- deaths counted before 1.1.0 have no place or cause: one row at the end of both lists
+		if next(t.locations) or t.legacy > 0 then
 			add_section(rows, "st_socpda_sec_death_locations")
 			count_rows(rows, t.locations, level_name)
+			if t.legacy > 0 then add_value(rows, "st_socpda_legacy_deaths", t.legacy, tostring) end
 			add_section(rows, "st_socpda_sec_death_causes")
 			count_rows(rows, t.causes, death_cause_name)
+			if t.legacy > 0 then add_value(rows, "st_socpda_legacy_deaths", t.legacy, tostring) end
 		else
 			rows[#rows+1] = { text = game.translate_string("st_socpda_no_death_details"), value = "" }
-		end
-		if t.legacy > 0 then
-			add_value(rows, "st_socpda_legacy_deaths", t.legacy, tostring)
 		end
 		add_section(rows, "st_socpda_sec_death_outcomes")
 		add_value(rows, "st_socpda_seraphim_saves", t.seraphim, tostring)
@@ -1355,6 +1359,7 @@ end
 local function save_state(m_data)
 	if data then
 		flush_level_time()
+		data.knock = socpda_outcomes.knockdown()
 		m_data[DATA_KEY] = data
 	end
 end
@@ -1422,7 +1427,7 @@ local function actor_on_first_update()
 	lt_start = now
 	loaded_flag = false
 
-	socpda_outcomes.load(data.pid, data.legacy_pid)
+	socpda_outcomes.load(data.pid, data.legacy_pid, data.knock)
 	socpda_outcomes.install_patches()
 	dbg("playthrough %s, deaths %s, installed now %s", data.pid, get_deaths(), tostring(installed_now))
 
